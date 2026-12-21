@@ -1,13 +1,21 @@
-import { executeQuery } from "../../../db";
 import { NextResponse } from "next/server";
+import { executeQuery } from "../../../db";
+import { hashPassword, isAdminAuthorized } from "../../../../lib/auth";
 
-// PUT /api/admin/users/[id] - Update a user
 export async function PUT(request, { params: paramsPromise }) {
+  if (!isAdminAuthorized(request)) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { id } = await paramsPromise;
+    const numericId = parseInt(id, 10);
+    if (!numericId || Number.isNaN(numericId)) {
+      return NextResponse.json({ message: "Invalid user ID" }, { status: 400 });
+    }
+
     const { userid, password } = await request.json();
 
-    // Input validation
     if (!userid) {
       return NextResponse.json(
         { message: "Username is required" },
@@ -15,20 +23,18 @@ export async function PUT(request, { params: paramsPromise }) {
       );
     }
 
-    // Check if user exists
     const users = await executeQuery({
-      query: "SELECT * FROM users WHERE id = ?",
-      values: [id],
+      query: "SELECT id FROM users WHERE id = $1 LIMIT 1",
+      values: [numericId],
     });
 
     if (users.length === 0) {
       return NextResponse.json({ message: "User not found" }, { status: 404 });
     }
 
-    // Check if the username is already taken by another user
     const existingUsers = await executeQuery({
-      query: "SELECT * FROM users WHERE userid = ? AND id != ?",
-      values: [userid, id],
+      query: "SELECT id FROM users WHERE userid = $1 AND id <> $2 LIMIT 1",
+      values: [userid, numericId],
     });
 
     if (existingUsers.length > 0) {
@@ -38,18 +44,16 @@ export async function PUT(request, { params: paramsPromise }) {
       );
     }
 
-    // Update the user
     if (password) {
-      // If password is provided, update both username and password
+      const passwordHash = hashPassword(password);
       await executeQuery({
-        query: "UPDATE users SET userid = ?, password = ? WHERE id = ?",
-        values: [userid, password, id],
+        query: "UPDATE users SET userid = $1, password = $2 WHERE id = $3",
+        values: [userid, passwordHash, numericId],
       });
     } else {
-      // Otherwise, update only the username
       await executeQuery({
-        query: "UPDATE users SET userid = ? WHERE id = ?",
-        values: [userid, id],
+        query: "UPDATE users SET userid = $1 WHERE id = $2",
+        values: [userid, numericId],
       });
     }
 
@@ -66,25 +70,30 @@ export async function PUT(request, { params: paramsPromise }) {
   }
 }
 
-// DELETE /api/admin/users/[id] - Delete a user
 export async function DELETE(request, { params: paramsPromise }) {
+  if (!isAdminAuthorized(request)) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { id } = await paramsPromise;
+    const numericId = parseInt(id, 10);
+    if (!numericId || Number.isNaN(numericId)) {
+      return NextResponse.json({ message: "Invalid user ID" }, { status: 400 });
+    }
 
-    // Check if user exists
     const users = await executeQuery({
-      query: "SELECT * FROM users WHERE id = ?",
-      values: [id],
+      query: "SELECT id FROM users WHERE id = $1 LIMIT 1",
+      values: [numericId],
     });
 
     if (users.length === 0) {
       return NextResponse.json({ message: "User not found" }, { status: 404 });
     }
 
-    // Delete the user
     await executeQuery({
-      query: "DELETE FROM users WHERE id = ?",
-      values: [id],
+      query: "DELETE FROM users WHERE id = $1",
+      values: [numericId],
     });
 
     return NextResponse.json(

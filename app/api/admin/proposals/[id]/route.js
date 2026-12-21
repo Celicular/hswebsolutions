@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { executeQuery } from "../../../../lib/db";
 import { logProposalAction } from "../../../../lib/proposal-utils-server";
+import { isAdminAuthorized } from "../../../../lib/auth";
 
-// GET single proposal
-export async function GET(request, { params }) {
+export async function GET(request, { params: paramsPromise }) {
+  if (!isAdminAuthorized(request)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
-    const { id } = params;
+    const { id } = await paramsPromise;
 
     const proposal = await executeQuery({
-      query: "SELECT * FROM proposals WHERE proposal_id = ?",
+      query: "SELECT * FROM proposals WHERE proposal_id = $1 LIMIT 1",
       values: [id],
     });
 
@@ -22,10 +26,11 @@ export async function GET(request, { params }) {
     const p = proposal[0];
     return NextResponse.json({
       ...p,
+      total_amount: Number(p.total_amount),
       milestones:
         typeof p.milestones === "string"
           ? JSON.parse(p.milestones)
-          : p.milestones,
+          : p.milestones || [],
     });
   } catch (error) {
     console.error("Error fetching proposal:", error);
@@ -36,10 +41,13 @@ export async function GET(request, { params }) {
   }
 }
 
-// UPDATE proposal
-export async function PATCH(request, { params }) {
+export async function PATCH(request, { params: paramsPromise }) {
+  if (!isAdminAuthorized(request)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
-    const { id } = params;
+    const { id } = await paramsPromise;
     const body = await request.json();
     const { status } = body;
 
@@ -57,14 +65,15 @@ export async function PATCH(request, { params }) {
       "accepted",
       "rejected",
       "paid",
+      "completed",
+      "expired",
     ];
     if (!validStatuses.includes(status)) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
 
-    // Check if proposal exists
     const existing = await executeQuery({
-      query: "SELECT proposal_id FROM proposals WHERE proposal_id = ?",
+      query: "SELECT proposal_id FROM proposals WHERE proposal_id = $1 LIMIT 1",
       values: [id],
     });
 
@@ -75,19 +84,17 @@ export async function PATCH(request, { params }) {
       );
     }
 
-    // Update proposal
     await executeQuery({
-      query:
-        "UPDATE proposals SET status = ?, updated_at = NOW() WHERE proposal_id = ?",
+      query: "UPDATE proposals SET status = $1, updated_at = NOW() WHERE proposal_id = $2",
       values: [status, id],
     });
 
-    // Log action
-    await logProposalAction({
-      proposal_id: id,
-      action: `status_changed_to_${status}`,
-      details: `Status updated to ${status}`,
-    });
+    await logProposalAction(
+      id,
+      `status_changed_to_${status}`,
+      null,
+      `Status updated to ${status}`
+    );
 
     return NextResponse.json({
       success: true,
@@ -102,14 +109,16 @@ export async function PATCH(request, { params }) {
   }
 }
 
-// DELETE proposal
-export async function DELETE(request, { params }) {
-  try {
-    const { id } = params;
+export async function DELETE(request, { params: paramsPromise }) {
+  if (!isAdminAuthorized(request)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
-    // Check if proposal exists
+  try {
+    const { id } = await paramsPromise;
+
     const existing = await executeQuery({
-      query: "SELECT proposal_id FROM proposals WHERE proposal_id = ?",
+      query: "SELECT proposal_id FROM proposals WHERE proposal_id = $1 LIMIT 1",
       values: [id],
     });
 
@@ -120,11 +129,12 @@ export async function DELETE(request, { params }) {
       );
     }
 
-    // Delete proposal (cascade deletes payments and audit logs due to foreign keys)
     await executeQuery({
-      query: "DELETE FROM proposals WHERE proposal_id = ?",
+      query: "DELETE FROM proposals WHERE proposal_id = $1",
       values: [id],
     });
+
+    await logProposalAction(id, "deleted_by_admin", null);
 
     return NextResponse.json({
       success: true,

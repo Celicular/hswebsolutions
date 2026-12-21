@@ -1,274 +1,264 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import styles from './SupportAndMaintenance.module.css';
-import Link from 'next/link';
+import { useState } from "react";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
+import { FaCheck, FaArrowRight } from "react-icons/fa";
+import HydrateCard from "../../components/HydrateCard";
+
+const tiers = [
+  {
+    id: "basic",
+    name: "Basic Care",
+    monthly: 499,
+    yearly: 4999,
+    desc: "Essential upkeep for small brochure sites with standard response times.",
+    sla: "48 hours",
+    uptime: "99.5%",
+    features: ["Email support", "Bug fixes", "Monthly security updates", "Performance monitoring"],
+  },
+  {
+    id: "standard",
+    name: "Standard Care",
+    monthly: 999,
+    yearly: 9999,
+    recommended: true,
+    desc: "Proactive monitoring, faster turnarounds, and routine content edits.",
+    sla: "24 hours",
+    uptime: "99.8%",
+    features: ["Email & phone support", "Priority bug fixes", "Weekly security updates", "Performance optimization", "Content updates", "Monthly backups"],
+  },
+  {
+    id: "premium",
+    name: "Premium Care",
+    monthly: 2499,
+    yearly: 24999,
+    desc: "Priority SLA coverage with daily scans, snapshots, and direct escalation.",
+    sla: "4 hours",
+    uptime: "99.9%",
+    features: ["24/7 priority support", "Emergency bug fixes", "Daily security scans", "Advanced speed tuning", "Unlimited content edits", "Daily backups", "Dedicated contact"],
+  },
+];
+
+const billingOptions = [
+  { id: "monthly", label: "Monthly" },
+  { id: "yearly", label: "Yearly (Save 15%)" },
+];
 
 export default function SupportAndMaintenance() {
-  const [billingPeriod, setBillingPeriod] = useState('monthly');
-  const [selectedPlan, setSelectedPlan] = useState('standard');
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.unobserve(entry.target);
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    const section = document.querySelector(`.${styles.supportMaintenance}`);
-    if (section) observer.observe(section);
-
-    return () => {
-      if (section) observer.unobserve(section);
-    };
-  }, []);
-
-  const pricingTiers = [
-    {
-      id: 'basic',
-      name: 'Basic',
-      monthlyPrice: 499,
-      yearlyPrice: 4999,
-      description: 'Essential support for small websites with standard response times',
-      features: [
-        'Email support',
-        'Bug fixes',
-        'Monthly security updates',
-        'Performance monitoring'
-      ],
-      responseTime: '48 hours',
-      uptime: '99.5%',
-      color: 'var(--tier1, #68B9FF)'
-    },
-    {
-      id: 'standard',
-      name: 'Standard',
-      monthlyPrice: 999,
-      yearlyPrice: 9999,
-      description: 'Enhanced support with faster response times and proactive maintenance',
-      features: [
-        'Email & phone support',
-        'Priority bug fixes',
-        'Weekly security updates',
-        'Performance optimization',
-        'Content updates',
-        'Monthly backups'
-      ],
-      responseTime: '24 hours',
-      uptime: '99.8%',
-      color: 'var(--tier2, #2196F3)',
-      recommended: true
-    },
-    {
-      id: 'premium',
-      name: 'Premium',
-      monthlyPrice: 2499,
-      yearlyPrice: 24999,
-      description: 'Comprehensive support package with dedicated specialists and immediate response',
-      features: [
-        '24/7 priority support',
-        'Emergency bug fixes',
-        'Daily security scans',
-        'Advanced performance tuning',
-        'Unlimited content updates',
-        'Daily backups',
-        'Dedicated account manager'
-      ],
-      responseTime: '4 hours',
-      uptime: '99.9%',
-      color: 'var(--tier3, #0D47A1)'
-    }
-  ];
-
-  // Animation variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-        delayChildren: 0.2
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        type: "spring",
-        damping: 12
-      }
-    }
-  };
-
-  const cardVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: (i) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        type: "spring",
-        damping: 15,
-        stiffness: 80,
-        delay: i * 0.1
-      }
-    })
-  };
-
-  const toggleBillingPeriod = () => {
-    setBillingPeriod(prevState => prevState === 'monthly' ? 'yearly' : 'monthly');
-  };
+  const [period, setPeriod] = useState("monthly");
 
   return (
-    <section className={styles.supportMaintenance}>
-      <div className={styles.bgPatterns}>
-        <div className={styles.circlePattern}></div>
-        <div className={styles.gridPattern}></div>
-      </div>
-      
-      <motion.div 
-        className={styles.container}
-        initial="hidden"
-        animate={isVisible ? "visible" : "hidden"}
-        variants={containerVariants}
-      >
-        <motion.div className={styles.headerSection} variants={itemVariants}>
-          <h2 className={styles.sectionTitle}>
-            Support & Maintenance
-            <div className={styles.titleHighlight}></div>
-          </h2>
-          <p className={styles.sectionDescription}>
-            Keep your website running at peak performance with our tailored support plans.
-            Choose the level of service that matches your business needs.
+    <section className="w-full bg-main-alt text-ink-main py-20 lg:py-32 border-b border-line">
+      <div className="w-full px-5 sm:px-8 lg:px-12 xl:px-14">
+        <div className="grid grid-cols-1 lg:grid-cols-[24%_1fr] gap-8 lg:gap-16 mb-14">
+          <p className="text-[0.8rem] font-medium uppercase tracking-[0.14em] text-ink-muted">
+            04 / Care Plans
           </p>
-          
-          <div className={styles.billingToggle}>
-            <span className={billingPeriod === 'monthly' ? styles.activeLabel : styles.inactiveLabel}>
-              Monthly Billing
-            </span>
-            <motion.button 
-              className={styles.billingButton}
-              onClick={toggleBillingPeriod}
-              initial={false}
-              whileTap={{ scale: 0.95 }}
-              aria-label="Toggle billing period"
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.6 }}
+            className="flex flex-col xl:flex-row xl:items-end justify-between gap-8"
+          >
+            <div>
+              <h2 className="font-display text-[clamp(2.3rem,4.5vw,4.1rem)] font-medium leading-[1.06] tracking-[-0.032em] text-ink-main max-w-[16ch] mb-4">
+                Support &amp; maintenance.
+              </h2>
+              <p className="text-[1.04rem] lg:text-[1.12rem] text-ink-muted leading-relaxed max-w-[54ch]">
+                Keep your website fast, secure, and updated long after launch day.
+              </p>
+            </div>
+
+            <div
+              className="inline-flex flex-wrap items-center gap-1 p-1.5 rounded-full bg-main border border-line self-start xl:self-end shrink-0"
+              role="tablist"
+              aria-label="Billing cycle"
             >
-              {billingPeriod === 'monthly' ? 'Switch to Yearly' : 'Switch to Monthly'}
-              {billingPeriod === 'yearly' && (
-                <motion.div 
-                  className={styles.discountBadge}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.2 }}
+              {billingOptions.map((opt) => {
+                const isActive = period === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setPeriod(opt.id)}
+                    className={`relative px-5 py-2.5 rounded-full text-[0.88rem] transition-colors whitespace-nowrap ${
+                      isActive
+                        ? "text-white dark:text-[#041009] font-semibold"
+                        : "text-ink-secondary hover:text-ink-main font-medium"
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="billingPeriodIndicator"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                        className="absolute inset-0 rounded-full bg-[#05070c] dark:bg-loud"
+                      />
+                    )}
+                    <span className="relative z-10">{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </motion.div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-7 items-stretch">
+          {tiers.map((tier, idx) => {
+            const isRecommended = Boolean(tier.recommended);
+            const priceValue = period === "monthly" ? tier.monthly : tier.yearly;
+            return (
+              <HydrateCard
+                key={tier.id}
+                variant={isRecommended ? "vault" : "diagonal"}
+                index={idx}
+                delayStep={0.1}
+                className="rounded-2xl overflow-hidden"
+              >
+                <article
+                  className={`relative h-full overflow-hidden flex flex-col rounded-2xl p-8 sm:p-10 transition-colors ${
+                    isRecommended
+                      ? "bg-[#05070c] text-white border border-[#05070c] dark:border-loud/50 shadow-elev"
+                      : "bg-main text-ink-main border border-line hover:border-line-strong"
+                  }`}
                 >
-                  Save 15%
-                </motion.div>
-              )}
-            </motion.button>
-            <span className={billingPeriod === 'yearly' ? styles.activeLabel : styles.inactiveLabel}>
-              Yearly Billing
-            </span>
-          </div>
-        </motion.div>
-        
-        <div className={styles.plansGrid}>
-          {pricingTiers.map((plan, index) => (
-            <motion.div 
-              key={plan.id}
-              custom={index}
-              variants={cardVariants}
-              className={`${styles.planCard} ${selectedPlan === plan.id ? styles.selectedPlan : ''}`}
-              onClick={() => setSelectedPlan(plan.id)}
-              style={{ 
-                '--plan-color': plan.color
-              }}
-            >
-              {plan.recommended && (
-                <div className={styles.recommendedTag}>Most Popular</div>
-              )}
-              
-              <div className={styles.planHeader}>
-                <h3 className={styles.planName}>{plan.name}</h3>
-                <div className={styles.planPrice}>
-                  <span className={styles.currencySymbol}>₹</span>
-                  <AnimatePresence mode="wait">
-                    <motion.span 
-                      key={billingPeriod + plan.id}
-                      className={styles.priceAmount}
-                      initial={{ opacity: 0, y: -20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 20 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      {billingPeriod === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice}
-                    </motion.span>
-                  </AnimatePresence>
-                  <span className={styles.pricePeriod}>
-                    /{billingPeriod === 'monthly' ? 'mo' : 'yr'}
+                {isRecommended && (
+                  <div className="absolute top-0 inset-x-0 h-[3px] bg-loud" />
+                )}
+
+                <div className="mb-6">
+                  <span
+                    className={`block text-[0.72rem] font-mono font-semibold tracking-[0.14em] uppercase mb-3 ${
+                      isRecommended ? "text-loud" : "text-ink-muted"
+                    }`}
+                  >
+                    {isRecommended ? "Most Popular" : "Maintenance Plan"}
                   </span>
+                  <h3
+                    className={`font-display text-[1.9rem] lg:text-[2.2rem] font-medium tracking-tight mb-5 ${
+                      isRecommended ? "text-white" : "text-ink-main"
+                    }`}
+                  >
+                    {tier.name}
+                  </h3>
+
+                  <div className="h-[3.75rem] flex items-baseline gap-1.5 mb-4 overflow-hidden">
+                    <span
+                      className={`text-xl font-medium ${
+                        isRecommended ? "text-loud/80" : "text-ink-muted"
+                      }`}
+                    >
+                      ₹
+                    </span>
+                    <AnimatePresence mode="wait">
+                      <motion.span
+                        key={`${tier.id}-${period}`}
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -12 }}
+                        transition={{ duration: 0.22 }}
+                        className={`font-display text-[3.1rem] lg:text-[3.6rem] font-medium leading-none tracking-tight tabular-nums ${
+                          isRecommended ? "text-loud" : "text-ink-main"
+                        }`}
+                      >
+                        {priceValue.toLocaleString("en-IN")}
+                      </motion.span>
+                    </AnimatePresence>
+                    <span
+                      className={`text-[0.9rem] ${
+                        isRecommended ? "text-white/55" : "text-ink-muted"
+                      }`}
+                    >
+                      /{period === "monthly" ? "mo" : "yr"}
+                    </span>
+                  </div>
+
+                  <p
+                    className={`text-[0.95rem] leading-relaxed ${
+                      isRecommended ? "text-white/75" : "text-ink-muted"
+                    }`}
+                  >
+                    {tier.desc}
+                  </p>
                 </div>
-              </div>
-              
-              <div className={styles.planDescription}>
-                {plan.description}
-              </div>
-              
-              <div className={styles.planMetrics}>
-                <div className={styles.metricItem}>
-                  <div className={styles.metricName}>Response Time</div>
-                  <div className={styles.metricValue}>{plan.responseTime}</div>
+
+                <div
+                  className={`grid grid-cols-2 gap-5 border-t border-b py-5 mb-7 ${
+                    isRecommended ? "border-white/12" : "border-line"
+                  }`}
+                >
+                  <div>
+                    <span
+                      className={`block text-[0.68rem] font-mono uppercase tracking-[0.12em] mb-1 ${
+                        isRecommended ? "text-white/55" : "text-ink-muted"
+                      }`}
+                    >
+                      Response
+                    </span>
+                    <strong
+                      className={`text-[0.98rem] font-semibold ${
+                        isRecommended ? "text-loud" : "text-ink-main"
+                      }`}
+                    >
+                      {tier.sla}
+                    </strong>
+                  </div>
+                  <div
+                    className={`pl-5 border-l ${
+                      isRecommended ? "border-white/12" : "border-line"
+                    }`}
+                  >
+                    <span
+                      className={`block text-[0.68rem] font-mono uppercase tracking-[0.12em] mb-1 ${
+                        isRecommended ? "text-white/55" : "text-ink-muted"
+                      }`}
+                    >
+                      Uptime
+                    </span>
+                    <strong
+                      className={`text-[0.98rem] font-semibold ${
+                        isRecommended ? "text-loud" : "text-ink-main"
+                      }`}
+                    >
+                      {tier.uptime}
+                    </strong>
+                  </div>
                 </div>
-                <div className={styles.metricItem}>
-                  <div className={styles.metricName}>Uptime Guarantee</div>
-                  <div className={styles.metricValue}>{plan.uptime}</div>
-                </div>
-              </div>
-              
-              <div className={styles.planFeatures}>
-                <h4 className={styles.featuresTitle}>Included Features:</h4>
-                <ul className={styles.featuresList}>
-                  {plan.features.map((feature, idx) => (
-                    <li key={idx} className={styles.featureItem}>
-                      <svg className={styles.checkIcon} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" fill="currentColor"/>
-                      </svg>
-                      {feature}
+
+                <ul className="flex flex-col gap-3 mb-9 flex-1">
+                  {tier.features.map((f) => (
+                    <li
+                      key={f}
+                      className={`flex items-center gap-3 text-[0.92rem] ${
+                        isRecommended ? "text-white/85" : "text-ink-secondary"
+                      }`}
+                    >
+                      <FaCheck className="text-[0.7rem] text-loud shrink-0" />
+                      <span>{f}</span>
                     </li>
                   ))}
                 </ul>
-              </div>
-              
-              <Link href={`/contact?plan=${plan.id}`} className={styles.planButton}>
-                Choose {plan.name}
-                <svg className={styles.buttonArrow} width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M12 4L10.59 5.41L16.17 11H4V13H16.17L10.59 18.59L12 20L20 12L12 4Z" fill="currentColor"/>
-                </svg>
-              </Link>
-            </motion.div>
-          ))}
+
+                <Link
+                  href={`/contact?plan=${encodeURIComponent(tier.name)}`}
+                  className={`inline-flex items-center justify-center gap-2.5 w-full py-3.5 px-6 rounded-full text-[0.9rem] font-semibold transition-colors no-underline ${
+                    isRecommended
+                      ? "bg-loud hover:bg-loud-hover text-[#041009]"
+                      : "bg-[#05070c] text-white hover:bg-loud hover:text-[#041009] dark:bg-accent dark:border dark:border-line-strong dark:hover:bg-loud dark:hover:border-loud dark:hover:text-[#041009]"
+                  }`}
+                >
+                  <span>Choose {tier.name}</span>
+                  <FaArrowRight className="text-[0.72rem]" />
+                </Link>
+                </article>
+              </HydrateCard>
+            );
+          })}
         </div>
-        
-        <motion.div 
-          className={styles.ctaSection}
-          variants={itemVariants}
-        >
-          <p className={styles.ctaNote}>
-            Need a custom plan tailored to your specific requirements?
-            <Link href="/contact" className={styles.contactLink}> Contact us</Link> for a personalized quote.
-          </p>
-        </motion.div>
-      </motion.div>
-      
-      <div className={styles.angledDivider}></div>
+      </div>
     </section>
   );
-} 
+}

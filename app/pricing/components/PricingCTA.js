@@ -1,44 +1,60 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { motion } from 'framer-motion';
-import styles from './PricingCTA.module.css';
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { FaArrowRight } from "react-icons/fa";
 
 const PricingCTA = () => {
   return (
-    <section className={styles.ctaSection}>
-      <div className={styles.container}>
-        <div className={styles.ctaCard}>
-          <div className={styles.patternOverlay}></div>
-          
-          <motion.div 
-            className={styles.ctaContent}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.6 }}
-          >
-            <h2 className={styles.ctaTitle}>Ready to Transform Your Digital Presence?</h2>
-            <p className={styles.ctaDescription}>
-              Start with a personalized estimate tailored to your specific needs and goals.
-              Our team of experts is ready to help bring your vision to life.
-            </p>
-            
-            <div className={styles.ctaActions}>
-              <div className={styles.estimateBlock}>
-                <svg className={styles.estimateIcon} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M9.09003 9.00002C9.32513 8.33169 9.78918 7.76813 10.4 7.40915C11.0108 7.05018 11.7289 6.91896 12.4272 7.03873C13.1255 7.15851 13.7588 7.52154 14.2151 8.06355C14.6713 8.60555 14.9211 9.29154 14.92 10C14.92 12 11.92 13 11.92 13" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M12 17H12.01" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-                <span>Get your estimate now</span>
-              </div>
+    <section className="w-full bg-main text-ink-main py-20 lg:py-32 border-b border-line">
+      <div className="w-full px-5 sm:px-8 lg:px-12 xl:px-14">
+        <motion.div
+          initial={{ opacity: 0, y: 28 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          className="relative overflow-hidden rounded-2xl bg-[#05070c] text-white border border-white/10 px-8 py-14 sm:px-12 sm:py-16 lg:px-16 lg:py-20"
+        >
+          <img
+            src="/images/redesign/contact-card.jpg"
+            alt="Dark emerald studio backdrop"
+            className="absolute inset-0 h-full w-full object-cover opacity-95"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#05070c]/90 via-[#05070c]/32 to-transparent" />
+
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-10">
+            <div className="max-w-[660px]">
+              <p className="text-[0.8rem] font-medium uppercase tracking-[0.16em] text-loud mb-5">
+                Custom Scope
+              </p>
+              <h2 className="font-display text-[clamp(2.1rem,4vw,3.6rem)] font-medium leading-[1.06] tracking-[-0.032em] text-white mb-5">
+                Need a tailored package combining app, hosting &amp; ads?
+              </h2>
+              <p className="text-[1.05rem] lg:text-[1.12rem] text-white/80 leading-relaxed max-w-[54ch]">
+                Send us your checklist and we will put together a clear milestone proposal.
+              </p>
             </div>
-          </motion.div>
-        </div>
+
+            <div className="flex flex-wrap items-center gap-3.5 shrink-0">
+              <Link
+                href="/contact"
+                className="inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-loud hover:bg-loud-hover text-[#041009] text-[0.94rem] font-semibold transition-colors no-underline"
+              >
+                <span>Request Detailed Quote</span>
+                <FaArrowRight className="text-[0.74rem]" />
+              </Link>
+              <a
+                href="#hosting-plans"
+                className="inline-flex items-center justify-center px-7 py-4 rounded-full border border-white/30 bg-[#05070c]/50 text-white text-[0.94rem] font-medium hover:border-loud hover:text-loud transition-colors no-underline"
+              >
+                Back to Hosting
+              </a>
+            </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   );
 };
 
-export default PricingCTA; 
+export default PricingCTA;

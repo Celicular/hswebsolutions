@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import styles from "./ProposalForm.module.css";
 
 export default function ProposalsListView() {
   const router = useRouter();
@@ -119,15 +118,22 @@ export default function ProposalsListView() {
   };
 
   const getStatusBadgeClass = (status) => {
+    const normalized = (status || "").toLowerCase();
     const statusMap = {
-      draft: styles.statusDraft,
-      sent: styles.statusSent,
-      viewed: styles.statusViewed,
-      accepted: styles.statusAccepted,
-      rejected: styles.statusRejected,
-      paid: styles.statusPaid,
+      draft: "bg-recessed text-ink-secondary border border-line-strong",
+      sent: "bg-accent-2 text-ink-main border border-line-strong",
+      viewed: "bg-loud-soft text-loud border border-loud-border",
+      accepted: "bg-status-ok/15 text-status-ok border border-status-ok/30",
+      rejected: "bg-status-err-bg text-status-err border border-status-err/30",
+      paid: "bg-status-ok/15 text-status-ok border border-status-ok/30",
+      completed: "bg-status-ok/15 text-status-ok border border-status-ok/30",
+      issued: "bg-accent-2 text-ink-main border border-line-strong",
+      failed: "bg-status-err-bg text-status-err border border-status-err/30",
     };
-    return statusMap[status] || styles.statusDraft;
+    return (
+      statusMap[normalized] ||
+      "bg-recessed text-ink-secondary border border-line-strong"
+    );
   };
 
   const getStatusDisplay = (status) => {
@@ -143,32 +149,36 @@ export default function ProposalsListView() {
   };
 
   return (
-    <div className={styles.listViewContainer}>
-      <div className={styles.listViewHeader}>
+    <div className="bg-accent border border-line rounded-2xl p-6 sm:p-8 shadow-soft space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line">
         <div>
-          <h1>Proposals</h1>
-          <p>Manage and track all client proposals</p>
+          <h1 className="text-2xl font-bold text-ink-main">Proposals</h1>
+          <p className="text-sm text-ink-muted mt-1">
+            Manage and track all client proposals
+          </p>
         </div>
         <button
           onClick={() => router.push("/admin?tab=create-proposal")}
-          className={styles.btnPrimary}
+          className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors whitespace-nowrap"
         >
           + Create New Proposal
         </button>
       </div>
 
       {error && (
-        <div className={styles.errorAlert}>
+        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-status-err-bg border border-status-err/40 text-status-err text-sm font-medium">
           <span>{error}</span>
-          <button onClick={() => setError("")} className={styles.closeBtn}>
+          <button
+            onClick={() => setError("")}
+            className="text-status-err hover:opacity-75 text-base leading-none"
+          >
             ✕
           </button>
         </div>
       )}
 
-      {/* Filters & Search */}
-      <div className={styles.filtersSection}>
-        <div className={styles.searchBox}>
+      <div className="flex flex-col md:flex-row gap-3">
+        <div className="flex-1">
           <input
             type="text"
             placeholder="Search by name, email, or proposal ID..."
@@ -177,17 +187,18 @@ export default function ProposalsListView() {
               setSearchTerm(e.target.value);
               setPage(1);
             }}
+            className="w-full px-3.5 py-2.5 rounded-lg bg-recessed border border-line-strong text-ink-main placeholder:text-ink-muted text-sm focus:outline-none focus:border-loud transition-colors"
           />
         </div>
 
-        <div className={styles.filterGroup}>
+        <div className="flex flex-col sm:flex-row gap-3">
           <select
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className={styles.filterSelect}
+            className="px-3.5 py-2.5 rounded-lg bg-recessed border border-line-strong text-ink-main text-sm focus:outline-none focus:border-loud transition-colors min-w-[150px]"
           >
             <option value="all">All Status</option>
             <option value="draft">Draft</option>
@@ -201,7 +212,7 @@ export default function ProposalsListView() {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className={styles.filterSelect}
+            className="px-3.5 py-2.5 rounded-lg bg-recessed border border-line-strong text-ink-main text-sm focus:outline-none focus:border-loud transition-colors min-w-[150px]"
           >
             <option value="created">Newest First</option>
             <option value="amount">Amount</option>
@@ -210,131 +221,149 @@ export default function ProposalsListView() {
         </div>
       </div>
 
-      {/* Loading State */}
       {isLoading && (
-        <div className={styles.loadingState}>
-          <div className={styles.spinner}></div>
-          <p>Loading proposals...</p>
+        <div className="flex flex-col items-center justify-center py-14 text-ink-muted gap-3">
+          <div className="w-8 h-8 rounded-full border-2 border-line-strong border-t-loud animate-spin" />
+          <p className="text-sm">Loading proposals...</p>
         </div>
       )}
 
-      {/* Empty State */}
       {!isLoading && proposals.length === 0 && (
-        <div className={styles.emptyState}>
-          <div className={styles.emptyIcon}>📋</div>
-          <h3>No proposals found</h3>
-          <p>
+        <div className="flex flex-col items-center justify-center text-center py-14 px-6 rounded-xl bg-main-alt border border-line space-y-3">
+          <div className="text-4xl">📋</div>
+          <h3 className="text-lg font-semibold text-ink-main">
+            No proposals found
+          </h3>
+          <p className="text-sm text-ink-muted max-w-sm">
             {searchTerm || statusFilter !== "all"
               ? "Try adjusting your filters"
               : "Create your first proposal to get started"}
           </p>
           <button
             onClick={() => router.push("/admin?tab=create-proposal")}
-            className={styles.btnPrimary}
+            className="mt-2 inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors"
           >
             + Create New Proposal
           </button>
         </div>
       )}
 
-      {/* Proposals Table */}
       {!isLoading && proposals.length > 0 && (
         <>
-          <div className={styles.tableWrapper}>
-            <table className={styles.proposalsTable}>
+          <div className="overflow-x-auto rounded-xl border border-line bg-main-alt">
+            <table className="w-full border-collapse text-sm">
               <thead>
-                <tr>
-                  <th>Proposal ID</th>
-                  <th>Client Name</th>
-                  <th>Project</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                  <th>Actions</th>
+                <tr className="bg-recessed border-b border-line">
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                    Proposal ID
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                    Client Name
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                    Project
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                    Amount
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                    Status
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                    Created
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                    Actions
+                  </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-line">
                 {proposals.map((proposal) => (
-                  <tr key={proposal.proposal_id} className={styles.tableRow}>
-                    <td className={styles.proposalId}>
-                      <code>{proposal.proposal_id || "N/A"}</code>
+                  <tr
+                    key={proposal.proposal_id}
+                    className="hover:bg-accent-2/40 transition-colors"
+                  >
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <code className="px-2 py-1 rounded bg-recessed border border-line font-mono text-xs text-ink-secondary">
+                        {proposal.proposal_id || "N/A"}
+                      </code>
                     </td>
-                    <td>
-                      <div className={styles.clientInfo}>
-                        <div className={styles.clientName}>
-                          {proposal.client_name}
-                        </div>
-                        <div className={styles.clientEmail}>
-                          {proposal.client_email}
-                        </div>
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-ink-main">
+                        {proposal.client_name}
+                      </div>
+                      <div className="text-xs text-ink-muted mt-0.5">
+                        {proposal.client_email}
                       </div>
                     </td>
-                    <td className={styles.projectTitle}>
+                    <td className="px-4 py-3 text-ink-secondary">
                       {proposal.project_title || "N/A"}
                     </td>
-                    <td className={styles.amount}>
+                    <td className="px-4 py-3 font-semibold text-ink-main whitespace-nowrap">
                       ₹{parseFloat(proposal.total_amount || 0).toFixed(2)}
                     </td>
-                    <td>
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <span
-                        className={`${styles.statusBadge} ${getStatusBadgeClass(
+                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getStatusBadgeClass(
                           proposal.status
                         )}`}
                       >
                         {getStatusDisplay(proposal.status)}
                       </span>
                     </td>
-                    <td className={styles.date}>
+                    <td className="px-4 py-3 text-ink-muted whitespace-nowrap">
                       {new Date(proposal.created_at).toLocaleDateString(
                         "en-IN"
                       )}
                     </td>
-                    <td className={styles.actions}>
-                      <button
-                        onClick={() =>
-                          router.push(`/proposals/${proposal.proposal_id}`)
-                        }
-                        className={styles.btnAction}
-                        title="View Proposal"
-                      >
-                        👁️ View
-                      </button>
-                      <button
-                        onClick={() =>
-                          router.push(
-                            `/admin/proposals/${proposal.proposal_id}/edit`
-                          )
-                        }
-                        className={styles.btnAction}
-                        title="Edit Proposal"
-                      >
-                        ✏️ Edit
-                      </button>
-                      <button
-                        onClick={() => handleViewInvoices(proposal)}
-                        className={styles.btnAction}
-                        title="View Invoices"
-                      >
-                        📄 Invoices
-                      </button>
-                      {proposal.status === "draft" && (
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           onClick={() =>
-                            handleSendProposal(proposal.proposal_id)
+                            router.push(`/proposals/${proposal.proposal_id}`)
                           }
-                          className={`${styles.btnAction} ${styles.btnSend}`}
-                          title="Send to Client"
+                          className="px-2.5 py-1 rounded-full bg-accent hover:bg-accent-2 text-ink-main border border-line-strong text-xs font-medium transition-colors whitespace-nowrap"
+                          title="View Proposal"
                         >
-                          📧 Send
+                          👁️ View
                         </button>
-                      )}
-                      <button
-                        onClick={() => handleDelete(proposal.proposal_id)}
-                        className={`${styles.btnAction} ${styles.btnDelete}`}
-                        title="Delete Proposal"
-                      >
-                        🗑️ Delete
-                      </button>
+                        <button
+                          onClick={() =>
+                            router.push(
+                              `/admin/proposals/${proposal.proposal_id}/edit`
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-full bg-accent hover:bg-accent-2 text-ink-main border border-line-strong text-xs font-medium transition-colors whitespace-nowrap"
+                          title="Edit Proposal"
+                        >
+                          ✏️ Edit
+                        </button>
+                        <button
+                          onClick={() => handleViewInvoices(proposal)}
+                          className="px-2.5 py-1 rounded-full bg-accent hover:bg-accent-2 text-ink-main border border-line-strong text-xs font-medium transition-colors whitespace-nowrap"
+                          title="View Invoices"
+                        >
+                          📄 Invoices
+                        </button>
+                        {proposal.status === "draft" && (
+                          <button
+                            onClick={() =>
+                              handleSendProposal(proposal.proposal_id)
+                            }
+                            className="px-2.5 py-1 rounded-full bg-loud-soft hover:bg-loud text-loud hover:text-loud-ink border border-loud-border text-xs font-medium transition-colors whitespace-nowrap"
+                            title="Send to Client"
+                          >
+                            📧 Send
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleDelete(proposal.proposal_id)}
+                          className="px-2.5 py-1 rounded-full bg-status-err-bg hover:bg-status-err text-status-err hover:text-white border border-status-err/30 text-xs font-medium transition-colors whitespace-nowrap"
+                          title="Delete Proposal"
+                        >
+                          🗑️ Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -342,25 +371,24 @@ export default function ProposalsListView() {
             </table>
           </div>
 
-          {/* Pagination */}
           {totalPages > 1 && (
-            <div className={styles.pagination}>
+            <div className="flex items-center justify-center gap-4 pt-2">
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className={styles.paginationBtn}
+                className="px-4 py-2 rounded-full bg-main-alt hover:bg-accent-2 text-ink-main border border-line-strong text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 ← Previous
               </button>
 
-              <div className={styles.pageInfo}>
+              <div className="text-sm text-ink-muted">
                 Page {page} of {totalPages}
               </div>
 
               <button
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
-                className={styles.paginationBtn}
+                className="px-4 py-2 rounded-full bg-main-alt hover:bg-accent-2 text-ink-main border border-line-strong text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Next →
               </button>
@@ -369,115 +397,144 @@ export default function ProposalsListView() {
         </>
       )}
 
-      {/* Invoice Modal */}
       {showInvoicesModal && (
         <div
-          className={styles.modalOverlay}
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setShowInvoicesModal(false)}
         >
           <div
-            className={styles.modalContent}
+            className="w-full max-w-4xl bg-accent border border-line rounded-2xl shadow-elev overflow-hidden flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className={styles.modalHeader}>
-              <h2>📄 Invoice History</h2>
+            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-line bg-main-alt">
+              <h2 className="text-lg font-semibold text-ink-main">
+                📄 Invoice History
+              </h2>
               <button
                 onClick={() => setShowInvoicesModal(false)}
-                className={styles.closeModalBtn}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-ink-muted hover:text-ink-main hover:bg-accent-2 transition-colors"
               >
                 ✕
               </button>
             </div>
 
             {selectedProposalForInvoices && (
-              <div className={styles.invoiceProposalInfo}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 px-6 py-4 bg-recessed border-b border-line text-sm">
                 <div>
-                  <strong>Proposal ID:</strong>{" "}
-                  {selectedProposalForInvoices.proposal_id}
+                  <span className="text-ink-muted">Proposal ID: </span>
+                  <strong className="text-ink-main font-mono">
+                    {selectedProposalForInvoices.proposal_id}
+                  </strong>
                 </div>
                 <div>
-                  <strong>Client:</strong>{" "}
-                  {selectedProposalForInvoices.client_name}
+                  <span className="text-ink-muted">Client: </span>
+                  <strong className="text-ink-main">
+                    {selectedProposalForInvoices.client_name}
+                  </strong>
                 </div>
                 <div>
-                  <strong>Amount:</strong> ₹
-                  {parseFloat(
-                    selectedProposalForInvoices.total_amount || 0
-                  ).toFixed(2)}
+                  <span className="text-ink-muted">Amount: </span>
+                  <strong className="text-loud">
+                    ₹
+                    {parseFloat(
+                      selectedProposalForInvoices.total_amount || 0
+                    ).toFixed(2)}
+                  </strong>
                 </div>
               </div>
             )}
 
-            <div className={styles.invoicesList}>
+            <div className="p-6 overflow-y-auto flex-1">
               {invoices.length === 0 ? (
-                <div className={styles.emptyInvoices}>
-                  <p>No invoices generated yet</p>
+                <div className="py-12 text-center text-sm text-ink-muted bg-main-alt rounded-xl border border-line">
+                  No invoices generated yet
                 </div>
               ) : (
-                <table className={styles.invoicesTable}>
-                  <thead>
-                    <tr>
-                      <th>Invoice ID</th>
-                      <th>Type</th>
-                      <th>Amount</th>
-                      <th>Status</th>
-                      <th>Generated</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invoices.map((invoice) => (
-                      <tr key={invoice.id} className={styles.invoiceRow}>
-                        <td className={styles.invoiceId}>
-                          <code>{invoice.razorpay_invoice_id || "N/A"}</code>
-                        </td>
-                        <td className={styles.invoiceType}>
-                          {invoice.invoice_type === "milestone"
-                            ? "🎯 Milestone"
-                            : "💳 Full Payment"}
-                        </td>
-                        <td className={styles.invoiceAmount}>
-                          ₹{parseFloat(invoice.amount || 0).toFixed(2)}
-                        </td>
-                        <td className={styles.invoiceStatus}>
-                          <span
-                            className={`${styles.statusBadge} ${
-                              styles[`status${invoice.status}`]
-                            }`}
-                          >
-                            {invoice.status || "draft"}
-                          </span>
-                        </td>
-                        <td className={styles.invoiceDate}>
-                          {new Date(invoice.generated_at).toLocaleDateString(
-                            "en-IN"
-                          )}
-                        </td>
-                        <td className={styles.invoiceAction}>
-                          {invoice.short_url ? (
-                            <a
-                              href={invoice.short_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={styles.downloadLink}
-                            >
-                              ⬇️ Download PDF
-                            </a>
-                          ) : (
-                            <span className={styles.noLink}>No URL</span>
-                          )}
-                        </td>
+                <div className="overflow-x-auto rounded-xl border border-line bg-main-alt">
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr className="bg-recessed border-b border-line">
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                          Invoice ID
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                          Type
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                          Amount
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                          Status
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                          Generated
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                          Action
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {invoices.map((invoice) => (
+                        <tr
+                          key={invoice.id}
+                          className="hover:bg-accent-2/40 transition-colors"
+                        >
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <code className="px-2 py-0.5 rounded bg-recessed border border-line font-mono text-xs text-ink-secondary">
+                              {invoice.razorpay_invoice_id || "N/A"}
+                            </code>
+                          </td>
+                          <td className="px-4 py-3 text-ink-secondary whitespace-nowrap">
+                            {invoice.invoice_type === "milestone"
+                              ? "🎯 Milestone"
+                              : "💳 Full Payment"}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-ink-main whitespace-nowrap">
+                            ₹{parseFloat(invoice.amount || 0).toFixed(2)}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getStatusBadgeClass(
+                                invoice.status
+                              )}`}
+                            >
+                              {invoice.status || "draft"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-ink-muted whitespace-nowrap">
+                            {new Date(invoice.generated_at).toLocaleDateString(
+                              "en-IN"
+                            )}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            {invoice.short_url ? (
+                              <a
+                                href={invoice.short_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center px-3 py-1 rounded-full bg-loud-soft hover:bg-loud text-loud hover:text-loud-ink border border-loud-border text-xs font-medium transition-colors"
+                              >
+                                ⬇️ Download PDF
+                              </a>
+                            ) : (
+                              <span className="text-xs text-ink-muted">
+                                No URL
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
 
-            <div className={styles.modalFooter}>
+            <div className="flex justify-end px-6 py-4 border-t border-line bg-main-alt">
               <button
                 onClick={() => setShowInvoicesModal(false)}
-                className={styles.btnPrimary}
+                className="px-6 py-2 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors"
               >
                 Close
               </button>

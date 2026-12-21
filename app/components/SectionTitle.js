@@ -1,39 +1,19 @@
-'use client';
+"use client";
 
-import { useRef } from 'react';
-import { motion, useInView } from 'framer-motion';
-import styles from './SectionTitle.module.css';
-
-const SectionTitle = ({ title, subtitle, center = true, delay = 0 }) => {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, threshold: 0.2 });
-  
+const SectionTitle = ({ index, title, subtitle, center = false }) => {
   return (
-    <div 
-      ref={ref}
-      className={`${styles.sectionHeader} ${center ? styles.center : ''}`}
-    >
-      <motion.h2 
-        className={styles.sectionTitle}
-        initial={{ opacity: 0, y: 20 }}
-        animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-        transition={{ duration: 0.6, delay: delay * 0.1 }}
-      >
-        {title}
-      </motion.h2>
-      
-      {subtitle && (
-        <motion.p 
-          className={styles.sectionSubtitle}
-          initial={{ opacity: 0, y: 20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-          transition={{ duration: 0.6, delay: (delay + 1) * 0.1 }}
-        >
-          {subtitle}
-        </motion.p>
+    <div className={`mb-12 max-w-[640px] ${center ? "mx-auto text-center" : ""}`}>
+      {index && (
+        <span className="mb-2.5 block text-[0.8rem] font-semibold uppercase tracking-[0.08em] text-loud">
+          {index.replace(/^\d+\s*\/\s*/, "")}
+        </span>
       )}
+      <h2 className="mb-3.5 text-[clamp(1.9rem,3.4vw,2.65rem)] font-bold leading-[1.15] text-ink-main">
+        {title}
+      </h2>
+      {subtitle && <p className="text-base leading-[1.65] text-ink-muted">{subtitle}</p>}
     </div>
   );
 };
 
-export default SectionTitle; 
+export default SectionTitle;

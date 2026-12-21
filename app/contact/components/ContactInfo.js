@@ -1,18 +1,16 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
-import { 
-  FaMapMarkerAlt, 
-  FaPhoneAlt, 
-  FaEnvelope, 
+import {
+  FaMapMarkerAlt,
+  FaPhoneAlt,
+  FaEnvelope,
   FaClock,
   FaGithub,
   FaLinkedinIn,
   FaTwitter,
-  FaInstagram 
+  FaInstagram
 } from 'react-icons/fa';
-import styles from '../page.module.css';
 
 const ContactInfo = () => {
   const contactDetails = [
@@ -66,31 +64,32 @@ const ContactInfo = () => {
   ];
 
   return (
-    <div className={styles.contactInfoContainer}>
-      <h2 className={styles.infoTitle}>Contact Info</h2>
-      
-      <div className={styles.infoItems}>
+    <div className="rounded-2xl bg-accent border border-line p-6 sm:p-8 shadow-soft">
+      <h2 className="font-display text-2xl font-bold text-ink-main mb-6">Contact Info</h2>
+
+      <div className="space-y-5">
         {contactDetails.map((item, index) => (
-          <div key={index} className={styles.infoItem}>
-            <div className={styles.infoIcon}>
+          <div key={index} className="flex items-start gap-4">
+            <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-loud-soft border border-loud-border text-loud">
               {item.icon}
             </div>
-            <div className={styles.infoContent}>
-              <div className={styles.infoLabel}>{item.label}</div>
+            <div className="min-w-0">
+              <div className="font-mono text-xs uppercase tracking-[0.06em] text-ink-muted mb-0.5">
+                {item.label}
+              </div>
               {item.link ? (
-                <a href={item.link} className={styles.infoLink}>
-                  <div className={styles.infoValue}>{item.value}</div>
+                <a href={item.link} className="text-sm font-medium text-ink-main hover:text-loud transition-colors break-all">
+                  <div>{item.value}</div>
                 </a>
               ) : (
-                <div className={styles.infoValue}>{item.value}</div>
+                <div className="text-sm font-medium text-ink-main">{item.value}</div>
               )}
             </div>
           </div>
         ))}
       </div>
-     
     </div>
   );
 };
 
-export default ContactInfo; 
+export default ContactInfo;

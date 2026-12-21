@@ -1,164 +1,82 @@
-'use client';
+"use client";
 
-import { useRef, useEffect } from 'react';
-import { motion, useAnimation } from 'framer-motion';
-import { useInView } from 'react-intersection-observer';
-import styles from './KeyFeatures.module.css';
-import SectionTitle from './SectionTitle';
-import { 
-  FaDatabase, 
-  FaShieldAlt, 
-  FaMedal, 
-  FaUserFriends, 
-  FaHeadset, 
-  FaDollarSign 
-} from 'react-icons/fa';
+import {
+  FaDatabase,
+  FaShieldAlt,
+  FaTachometerAlt,
+  FaUserFriends,
+  FaHeadset,
+  FaRupeeSign,
+} from "react-icons/fa";
+import SectionTitle from "./SectionTitle";
 
-const featureData = [
+const features = [
   {
-    id: 1,
-    title: 'Data Backup',
     icon: <FaDatabase />,
-    description: 'Regular, secure backups that ensure your data is never lost and always recoverable.',
-    color: '#673AB7'
+    title: "Regular Backups",
+    description:
+      "Scheduled snapshots keep your site and customer data easy to restore whenever needed.",
   },
   {
-    id: 2,
-    title: 'Data Protection',
     icon: <FaShieldAlt />,
-    description: 'State-of-the-art security measures to protect your sensitive information from threats.',
-    color: '#009688'
+    title: "Security First",
+    description:
+      "SSL, clean server validation, and safe headers protect forms and business records.",
   },
   {
-    id: 3,
-    title: 'Quality Deliverance',
-    icon: <FaMedal />,
-    description: 'Excellence in every project with meticulous attention to detail and craftsmanship.',
-    color: '#2196F3'
+    icon: <FaTachometerAlt />,
+    title: "Fast Load Times",
+    description:
+      "Lean code, optimized media, and server rendering keep pages snappy on mobile networks.",
   },
   {
-    id: 4,
-    title: 'Dedicated Team',
     icon: <FaUserFriends />,
-    description: 'Committed professionals focused exclusively on your project needs and success.',
-    color: '#FF5722'
+    title: "Direct Collaboration",
+    description:
+      "Work directly with the designers and engineers building your project from day one.",
   },
   {
-    id: 5,
-    title: 'Professional Support',
     icon: <FaHeadset />,
-    description: 'Round-the-clock expert assistance whenever you need guidance or help.',
-    color: '#00B0A3'
+    title: "Ongoing Support",
+    description:
+      "Reliable help after launch for updates, edits, bug fixes, and performance monitoring.",
   },
   {
-    id: 6,
-    title: 'Affordable Pricing',
-    icon: <FaDollarSign />,
-    description: 'Competitive rates that deliver exceptional value without compromising quality.',
-    color: '#8BC34A'
-  }
+    icon: <FaRupeeSign />,
+    title: "Clear Pricing",
+    description:
+      "Written scope and milestone quotes up front so there are no surprise charges later.",
+  },
 ];
 
 const KeyFeatures = () => {
-  const controls = useAnimation();
-  const { ref, inView } = useInView({
-    triggerOnce: true,
-    threshold: 0.1
-  });
-  
-  // Start animations when section comes into view
-  useEffect(() => {
-    if (inView) {
-      controls.start('visible');
-    }
-  }, [controls, inView]);
-  
-  // Variants for container animation
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
-    }
-  };
-  
-  // Variants for individual cards
-  const cardVariants = {
-    hidden: { 
-      opacity: 0,
-      y: 30
-    },
-    visible: { 
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.5,
-        ease: "easeOut"
-      }
-    }
-  };
-
   return (
-    <section className={styles.featuresSection} ref={ref}>
-      {/* Add background elements */}
-      <div className={styles.backgroundElements}>
-        <div className={styles.bgCircle} style={{ top: '15%', right: '10%' }}></div>
-        <div className={styles.bgSquare} style={{ top: '70%', left: '5%' }}></div>
-        <div className={styles.bgCircle} style={{ bottom: '20%', right: '15%' }}></div>
-        <div className={styles.bgDots}></div>
-      </div>
-      
-      <div className={styles.container}>
-        <SectionTitle 
-          title="Our Key Features"
-          subtitle="We always use the most avant-garde technology to design and develop your website and application. We work to unfold your success."
-          center={true}
+    <section className="border-t border-b border-line bg-main-alt py-22">
+      <div className="mx-auto max-w-[1200px] px-6">
+        <SectionTitle
+          index="Features"
+          title="Built to stay fast and dependable"
+          subtitle="Every project includes the fundamentals that keep your website easy to manage and trustworthy for visitors."
+          center
         />
-        
-        <motion.div 
-          className={styles.featuresGrid}
-          variants={containerVariants}
-          initial="hidden"
-          animate={controls}
-        >
-          {featureData.map((feature) => (
-            <motion.div 
-              key={feature.id}
-              className={styles.featureCard}
-              variants={cardVariants}
-              style={{ 
-                '--card-color': feature.color,
-                '--card-color-rgb': feature.color.replace('#', '').match(/.{2}/g)
-                  ?.map(hex => parseInt(hex, 16)).join(', ') || '255, 255, 255'
-              }}
-              whileHover={{ 
-                y: -10,
-                boxShadow: `0 20px 35px rgba(0, 0, 0, 0.2), 0 0 10px ${feature.color}40`
-              }}
-              initial={{y: 0}}
-              transition={{ type: "tween", duration: 0.2 }}
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {features.map((f) => (
+            <article
+              key={f.title}
+              className="rounded-2xl border border-line bg-accent p-7 shadow-soft transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-line-strong"
             >
-              <div className={styles.featureIconWrapper}>
-                <div className={styles.featureIcon}>
-                  {feature.icon}
-                </div>
-                <div className={styles.glowEffect}></div>
+              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-loud-soft text-lg text-loud">
+                {f.icon}
               </div>
-              <div className={styles.featureContent}>
-                <h3 className={styles.featureTitle}>{feature.title}</h3>
-                <p className={styles.featureDescription}>{feature.description}</p>
-              </div>
-              <div className={styles.cardBackground}>
-                <div className={styles.cardShape}></div>
-              </div>
-            </motion.div>
+              <h3 className="mb-2 text-[1.15rem] font-semibold text-ink-main">{f.title}</h3>
+              <p className="text-[0.92rem] leading-relaxed text-ink-muted">{f.description}</p>
+            </article>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );
 };
 
-export default KeyFeatures; 
+export default KeyFeatures;

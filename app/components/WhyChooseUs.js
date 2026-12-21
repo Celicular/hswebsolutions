@@ -1,208 +1,126 @@
-'use client';
+"use client";
 
-import { useRef, useEffect } from 'react';
-import { motion, useAnimation } from 'framer-motion';
-import { useInView } from 'react-intersection-observer';
-import styles from './WhyChooseUs.module.css';
-import { 
-  FaProjectDiagram, 
-  FaMoneyBillWave, 
-  FaClock, 
-  FaUsers, 
-  FaMobile, 
-  FaHeadset 
-} from 'react-icons/fa';
+import Link from "next/link";
+import {
+  FaProjectDiagram,
+  FaMoneyBillWave,
+  FaClock,
+  FaUsers,
+  FaMobileAlt,
+  FaHeadset,
+  FaArrowRight,
+} from "react-icons/fa";
 
-const reasonsData = [
+const pillars = [
   {
-    id: 1,
-    title: 'Streamlined Project Management',
+    num: "01",
+    title: "Streamlined Project Management",
     icon: <FaProjectDiagram />,
-    description: 'Our efficient project management approach ensures smooth development from concept to deployment.',
-    color: '#FF5722'
+    description: "Clear weekly milestones, shared staging links, and documented scope keep every build predictable.",
   },
   {
-    id: 2,
-    title: 'Pocket-Friendly IT Solutions',
+    num: "02",
+    title: "Sensible, Fixed Pricing",
     icon: <FaMoneyBillWave />,
-    description: 'High-quality web solutions that fit your budget without compromising on performance or features.',
-    color: '#4CAF50'
+    description: "Production-grade websites scoped for real business budgets — no surprise agency retainers.",
   },
   {
-    id: 3,
-    title: 'Timely Project Completion',
+    num: "03",
+    title: "On-Schedule Delivery",
     icon: <FaClock />,
-    description: 'We are committed to delivering your projects on schedule, respecting your timelines and business goals.',
-    color: '#2196F3'
+    description: "We commit to realistic timelines and ship steadily instead of stalling after kickoff.",
   },
   {
-    id: 4,
-    title: 'Expert Collaboration Team',
+    num: "04",
+    title: "Hands-On Engineering Team",
     icon: <FaUsers />,
-    description: 'Our team of experienced developers, designers, and strategists work together to bring your vision to life.',
-    color: '#9C27B0'
+    description: "Developers, designers, and ad specialists collaborating directly on your launch.",
   },
   {
-    id: 5,
-    title: 'Custom-Built, User-Friendly Apps',
-    icon: <FaMobile />,
-    description: 'Tailored applications designed with your users in mind, focusing on intuitive interfaces and seamless experiences.',
-    color: '#00BCD4'
+    num: "05",
+    title: "Mobile-First Interfaces",
+    icon: <FaMobileAlt />,
+    description: "Every page is engineered for thumbs, small screens, and quick scanning before desktop polish.",
   },
   {
-    id: 6,
-    title: '24×7 Customer Support',
+    num: "06",
+    title: "Long-Term Support",
     icon: <FaHeadset />,
-    description: 'Round-the-clock assistance whenever you need it, ensuring your website or application runs smoothly at all times.',
-    color: '#FFC107'
-  }
+    description: "After launch, we stay available for updates, hosting care, analytics checks, and growth iterations.",
+  },
 ];
 
 const WhyChooseUs = () => {
-  const controls = useAnimation();
-  const { ref, inView } = useInView({
-    triggerOnce: true,
-    threshold: 0.1
-  });
-  
-  // Start animations when section comes into view
-  useEffect(() => {
-    if (inView) {
-      controls.start('visible');
-    }
-  }, [controls, inView]);
-  
-  // Variants for container animation
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-        delayChildren: 0.3
-      }
-    }
-  };
-  
-  // Variants for individual cards
-  const cardVariants = {
-    hidden: { 
-      opacity: 0,
-      y: 40
-    },
-    visible: { 
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.6,
-        ease: "easeOut"
-      }
-    }
-  };
-
-  // Badge animation variants
-  const badgeVariants = {
-    hidden: { scale: 0, opacity: 0 },
-    visible: { 
-      scale: 1, 
-      opacity: 1,
-      transition: {
-        delay: 0.8,
-        duration: 0.5,
-        type: "spring",
-        stiffness: 200
-      }
-    }
-  };
-
-  // Heading text animation
-  const textVariants = {
-    hidden: { opacity: 0, y: -20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.6,
-        ease: "easeOut"
-      }
-    }
-  };
-
   return (
-    <section className={styles.whyChooseSection} ref={ref}>
-      <div className={styles.backgroundElements}>
-        <div className={styles.bgCircle} style={{ top: '10%', left: '5%' }}></div>
-        <div className={styles.bgSquare} style={{ top: '60%', right: '8%' }}></div>
-        <div className={styles.bgCircle} style={{ bottom: '10%', left: '15%' }}></div>
-        <div className={styles.bgDots}></div>
-      </div>
-      
-      <div className={styles.container}>
-        <motion.div 
-          className={styles.sectionHeader}
-          initial="hidden"
-          animate={inView ? "visible" : "hidden"}
-          variants={textVariants}
-        >
-          <h2 className={styles.sectionTitle}>Why Choose HSWebSolutions?</h2>
-          <motion.div 
-            className={styles.badge}
-            variants={badgeVariants}
-            initial="hidden"
-            animate={inView ? "visible" : "hidden"}
-          >
-            <span>95+ Projects Delivered</span>
-          </motion.div>
-          <p className={styles.sectionSubtitle}>
-            HSWebSolutions is more than a service provider – we're your digital partner for long-term growth. 
-            We are known for delivering exceptional quality and innovation in web development and digital marketing. 
-            With trusted collaborations and industry-best practices, we ensure every client receives personalized, 
-            high-performance, and scalable solutions. Your satisfaction fuels our passion.
-          </p>
-        </motion.div>
-        
-        <motion.div 
-          className={styles.reasonsGrid}
-          variants={containerVariants}
-          initial="hidden"
-          animate={controls}
-        >
-          {reasonsData.map((reason, index) => (
-            <motion.div 
-              key={reason.id}
-              className={styles.reasonCard}
-              variants={cardVariants}
-              style={{ 
-                '--card-color': reason.color,
-                '--card-color-rgb': reason.color.replace('#', '').match(/.{2}/g)
-                  .map(hex => parseInt(hex, 16)).join(', '),
-                '--card-delay': `${index * 0.1}s`,
-                '--rotate': `${(index % 2 === 0 ? 1 : -1) * 45}deg`
-              }}
-              whileHover={{ 
-                scale: 1.03,
-                transition: { duration: 0.3, ease: "easeOut" }
-              }}
-            >
-              <div className={styles.cardContent}>
-                <div className={styles.iconWrapper}>
-                  <div className={styles.icon}>
-                    {reason.icon}
-                  </div>
-                  <div className={styles.iconGlow}></div>
-                </div>
-                <h3 className={styles.reasonTitle}>{reason.title}</h3>
-                <p className={styles.reasonDescription}>{reason.description}</p>
+    <section className="bg-main border-t border-line py-20 lg:py-24">
+      <div className="max-w-[1200px] mx-auto px-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          <div className="lg:col-span-5 lg:sticky lg:top-24">
+            <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-loud mb-3">
+              Why HS Web Solutions
+            </span>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-main leading-tight">
+              A practical digital partner built for execution.
+            </h2>
+            <p className="mt-4 text-sm sm:text-base leading-relaxed text-ink-secondary">
+              We skip agency jargon and heavy templates. Instead, we focus on clean engineering, crisp design hierarchy, measurable speed, and honest communication from brief to launch.
+            </p>
+
+            <div className="mt-8 grid grid-cols-2 gap-4">
+              <div className="rounded-2xl bg-main-alt border border-line p-5">
+                <strong className="block font-display text-3xl font-bold text-ink-main">
+                  95+
+                </strong>
+                <span className="mt-1 block text-xs text-ink-muted">
+                  Websites & apps delivered
+                </span>
               </div>
-              
-              <div className={styles.cardBorder}></div>
-              <div className={styles.cardHighlight}></div>
-            </motion.div>
-          ))}
-        </motion.div>
+              <div className="rounded-2xl bg-main-alt border border-line p-5">
+                <strong className="block font-display text-3xl font-bold text-ink-main">
+                  100%
+                </strong>
+                <span className="mt-1 block text-xs text-ink-muted">
+                  Code & domain ownership
+                </span>
+              </div>
+            </div>
+
+            <Link
+              href="/about"
+              className="mt-8 inline-flex items-center gap-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink font-semibold text-sm px-6 py-3.5 transition-colors"
+            >
+              <span>Read Our Studio Story</span>
+              <FaArrowRight />
+            </Link>
+          </div>
+
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {pillars.map((pillar) => (
+              <article
+                key={pillar.num}
+                className="flex flex-col gap-3 rounded-2xl bg-accent border border-line shadow-soft p-6 transition-all duration-200 hover:border-line-strong hover:-translate-y-0.5"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-sm font-semibold text-loud">
+                    {pillar.num}
+                  </span>
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-loud-soft text-loud text-sm">
+                    {pillar.icon}
+                  </div>
+                </div>
+                <h3 className="mt-1 font-display text-lg font-semibold text-ink-main">
+                  {pillar.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-ink-muted">
+                  {pillar.description}
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
 };
 
-export default WhyChooseUs; 
+export default WhyChooseUs;

@@ -1,58 +1,78 @@
-import mysql from 'mysql2/promise';
+import { Pool } from "pg";
 
-// Create a connection pool for better performance and connection management
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: parseInt(process.env.DB_PORT, 10) || 3306,
-  database: process.env.DB_NAME,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASS,
-  ssl: process.env.NODE_ENV === 'production' ? {
-    rejectUnauthorized: true
-  } : undefined,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  enableKeepAlive: true,
-  keepAliveInitialDelay: 10000,
-  connectTimeout: 20000, // 20 seconds
-  acquireTimeout: 30000, // 30 seconds
-  timezone: 'Z',
-  typeCast: function (field, next) {
-    if (field.type === 'TINY' && field.length === 1) {
-      return field.string() === '1'; // Convert tinyint(1) to boolean
-    }
-    return next();
-  }
-});
+const globalForPg = globalThis;
 
-// Function to execute query with retries
-async function executeQueryWithRetry(query, values, maxRetries = 3) {
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      const connection = await pool.getConnection();
-      try {
-        const [results] = await connection.execute(query, values);
-        return results;
-      } finally {
-        connection.release();
-      }
-    } catch (error) {
-      console.error(`Database error (attempt ${attempt}/${maxRetries}):`, error);
-      if (attempt === maxRetries) {
-        throw new Error(`Database error after ${maxRetries} attempts: ${error.message}`);
-      }
-      // Wait before retrying (exponential backoff)
-      await new Promise(resolve => setTimeout(resolve, Math.min(1000 * Math.pow(2, attempt), 10000)));
+function getPool() {
+  if (!globalForPg.__hsPgPool) {
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) {
+      throw new Error("DATABASE_URL is not configured");
     }
+
+    globalForPg.__hsPgPool = new Pool({
+      connectionString,
+      ssl: { rejectUnauthorized: false },
+      max: 10,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 15000,
+    });
   }
+  return globalForPg.__hsPgPool;
+}
+
+function sanitizeValues(values = []) {
+  return values.map((value) => {
+    if (value === undefined || (typeof value === "number" && Number.isNaN(value))) {
+      return null;
+    }
+    return value;
+  });
+}
+
+function attachMeta(result) {
+  const rows = Array.isArray(result.rows) ? result.rows : [];
+  rows.rowCount = result.rowCount ?? rows.length;
+  rows.affectedRows = result.rowCount ?? 0;
+  if (rows.length > 0 && rows[0] && rows[0].id !== undefined) {
+    rows.insertId = rows[0].id;
+  }
+  return rows;
 }
 
 export async function executeQuery({ query, values = [] }) {
+  const pool = getPool();
+  const processedValues = sanitizeValues(values);
+  const result =
+    processedValues.length > 0
+      ? await pool.query(query, processedValues)
+      : await pool.query(query);
+  return attachMeta(result);
+}
+
+export async function withTransaction(callback) {
+  const pool = getPool();
+  const client = await pool.connect();
   try {
-    return await executeQueryWithRetry(query, values);
+    await client.query("BEGIN");
+    const run = async (query, values = []) => {
+      const processedValues = sanitizeValues(values);
+      const result =
+        processedValues.length > 0
+          ? await client.query(query, processedValues)
+          : await client.query(query);
+      return attachMeta(result);
+    };
+    const output = await callback(run);
+    await client.query("COMMIT");
+    return output;
   } catch (error) {
-    console.error('Final database error:', error);
+    try {
+      await client.query("ROLLBACK");
+    } catch {}
     throw error;
+  } finally {
+    client.release();
   }
 }
+
+export { getPool };

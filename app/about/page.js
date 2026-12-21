@@ -1,65 +1,30 @@
-'use client';
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
+import AboutHero from "./components/AboutHero";
+import Timeline from "./components/Timeline";
+import CoreValues from "./components/CoreValues";
+import TechStack from "./components/TechStack";
+import StatsCounter from "../components/StatsCounter";
+import ContactCTA from "./components/ContactCTA";
 
-import { useState, useEffect, useRef } from 'react';
-import { motion, useScroll, useTransform, useInView } from 'framer-motion';
-import styles from './about.module.css';
-import Navbar from '../components/Navbar';
-import Footer from '../components/Footer';
-import AboutHero from './components/AboutHero';
-import Timeline from './components/Timeline';
-import CoreValues from './components/CoreValues';
-import TechStack from './components/TechStack';
-import StatsCounter from '../components/StatsCounter';
-import ContactCTA from './components/ContactCTA';
+export const metadata = {
+  title: "About Us — HS Web Solutions",
+  description: "Meet the engineering studio behind HS Web Solutions — our journey, values, and modern technology stack.",
+};
 
 export default function About() {
-  const [mounted, setMounted] = useState(false);
-  
-  // Handle initial mounting
-  useEffect(() => {
-    setMounted(true);
-    
-    // Smooth scroll to top on page load
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
-  }, []);
-
-  // Render a loading state until client-side code has executed
-  if (!mounted) {
-    return (
-      <div className={styles.loading}>
-        <div className={styles.loadingSpinner}></div>
-      </div>
-    );
-  }
-
   return (
-    <div className="module-background">
+    <div className="min-h-screen bg-main text-ink-main overflow-x-clip">
       <Navbar />
-      
-      <div className={styles.aboutPage}>
-        {/* Hero Section */}
+      <main className="flex flex-col">
         <AboutHero />
-        
-        {/* Journey/Timeline Section */}
         <Timeline />
-        
-        {/* Core Values Section */}
         <CoreValues />
-        
-        {/* Tech Stack Section */}
         <TechStack />
-        
-        {/* Stats Section */}
         <StatsCounter />
-      
-        {/* Contact CTA Section */}
         <ContactCTA />
-      </div>
-      
+      </main>
       <Footer />
     </div>
   );
-} 
+}

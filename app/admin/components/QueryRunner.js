@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import styles from "../admin.module.css";
 
 export default function QueryRunner() {
   const [password, setPassword] = useState("");
@@ -158,37 +157,58 @@ CREATE INDEX IF NOT EXISTS idx_payment_proposal ON proposal_payments(proposal_id
 
   if (!isAuthenticated) {
     return (
-      <div className={styles.section}>
-        <h2>Query Runner</h2>
-        <p>
+      <div className="bg-accent border border-line rounded-2xl p-6 sm:p-8 shadow-soft">
+        <h2 className="text-xl font-semibold text-ink-main mb-2 pb-2 border-b border-line">
+          Query Runner
+        </h2>
+        <p className="text-sm text-ink-muted mb-6">
           Execute custom SQL queries for database setup and management. This
           tool requires authentication.
         </p>
 
-        <form onSubmit={handleAuthenticate} className={styles.form}>
-          <div className={styles.formGroup}>
-            <label htmlFor="password">Query Runner Password</label>
+        <form
+          onSubmit={handleAuthenticate}
+          className="bg-main-alt border border-line rounded-xl p-6 space-y-4 max-w-lg"
+        >
+          <div>
+            <label
+              htmlFor="password"
+              className="block text-sm font-medium text-ink-secondary mb-1.5"
+            >
+              Query Runner Password
+            </label>
             <input
               type="password"
               id="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter password to access Query Runner"
-              className={styles.input}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-recessed border border-line-strong text-ink-main placeholder:text-ink-muted text-sm focus:outline-none focus:border-loud transition-colors"
             />
           </div>
 
-          {error && <div className={styles.error}>{error}</div>}
+          {error && (
+            <div className="px-4 py-3 rounded-xl bg-status-err-bg border border-status-err/40 text-status-err text-sm font-medium">
+              {error}
+            </div>
+          )}
 
-          <button type="submit" className={styles.submitButton}>
+          <button
+            type="submit"
+            className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors"
+          >
             Authenticate
           </button>
         </form>
 
-        <div className={styles.infoBox}>
-          <h3>Default Password</h3>
-          <p>
-            <code>QueryRunner@2025</code>
+        <div className="mt-6 p-5 rounded-xl bg-loud-soft border border-loud-border max-w-lg">
+          <h3 className="text-sm font-semibold text-loud mb-1.5">
+            Default Password
+          </h3>
+          <p className="text-sm text-ink-main">
+            <code className="px-2 py-0.5 rounded bg-recessed border border-line font-mono text-xs text-ink-main">
+              QueryRunner@2025
+            </code>
           </p>
         </div>
       </div>
@@ -196,54 +216,72 @@ CREATE INDEX IF NOT EXISTS idx_payment_proposal ON proposal_payments(proposal_id
   }
 
   return (
-    <div className={styles.section}>
-      <div className={styles.queryRunnerHeader}>
-        <h2>Query Runner</h2>
+    <div className="bg-accent border border-line rounded-2xl p-6 sm:p-8 shadow-soft space-y-6">
+      <div className="flex items-center justify-between gap-4 pb-4 border-b border-line">
+        <h2 className="text-xl font-semibold text-ink-main">Query Runner</h2>
         <button
           onClick={() => setIsAuthenticated(false)}
-          className={styles.logoutButton}
+          className="inline-flex items-center justify-center px-5 py-2 rounded-full bg-main-alt hover:bg-accent-2 text-ink-main border border-line-strong text-sm font-medium transition-colors"
         >
           Lock
         </button>
       </div>
 
-      <div className={styles.queryRunnerInfo}>
-        <h3>⚠️ Advanced Tool</h3>
-        <p>
+      <div className="p-4 rounded-xl bg-loud-soft border border-loud-border">
+        <h3 className="text-sm font-semibold text-loud mb-1">
+          ⚠️ Advanced Tool
+        </h3>
+        <p className="text-sm text-ink-secondary">
           Execute SQL queries directly. Be careful with DELETE and DROP
           commands.
         </p>
       </div>
 
-      {successMessage && <div className={styles.success}>{successMessage}</div>}
+      {successMessage && (
+        <div className="px-4 py-3 rounded-xl bg-status-ok/15 border border-status-ok/40 text-status-ok text-sm font-medium">
+          {successMessage}
+        </div>
+      )}
 
-      {error && <div className={styles.error}>{error}</div>}
+      {error && (
+        <div className="px-4 py-3 rounded-xl bg-status-err-bg border border-status-err/40 text-status-err text-sm font-medium">
+          {error}
+        </div>
+      )}
 
-      <form onSubmit={handleRunQuery} className={styles.form}>
-        <div className={styles.formGroup}>
-          <label htmlFor="sqlQuery">SQL Query</label>
+      <form
+        onSubmit={handleRunQuery}
+        className="bg-main-alt border border-line rounded-xl p-6 space-y-4"
+      >
+        <div>
+          <label
+            htmlFor="sqlQuery"
+            className="block text-sm font-medium text-ink-secondary mb-1.5"
+          >
+            SQL Query
+          </label>
           <textarea
             id="sqlQuery"
             value={sqlQuery}
             onChange={(e) => setSqlQuery(e.target.value)}
             placeholder="Enter your SQL query here..."
-            className={styles.textarea}
             rows="12"
+            className="w-full px-4 py-3 rounded-lg bg-recessed border border-line-strong text-ink-main placeholder:text-ink-muted font-mono text-sm leading-relaxed focus:outline-none focus:border-loud transition-colors resize-y"
           />
         </div>
 
-        <div className={styles.queryRunnerButtons}>
+        <div className="flex flex-col sm:flex-row gap-3">
           <button
             type="button"
             onClick={loadSchemaQuery}
-            className={styles.secondaryButton}
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-accent hover:bg-accent-2 text-ink-main border border-line-strong text-sm font-medium transition-colors"
           >
             Load Proposals Schema
           </button>
           <button
             type="submit"
             disabled={loading}
-            className={styles.submitButton}
+            className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? "Executing..." : "Execute Query"}
           </button>
@@ -251,9 +289,11 @@ CREATE INDEX IF NOT EXISTS idx_payment_proposal ON proposal_payments(proposal_id
       </form>
 
       {result && (
-        <div className={styles.resultBox}>
-          <h3>Query Result</h3>
-          <pre className={styles.resultContent}>
+        <div className="p-5 rounded-xl bg-main-alt border border-line">
+          <h3 className="text-base font-semibold text-ink-main mb-3">
+            Query Result
+          </h3>
+          <pre className="max-h-96 overflow-auto p-4 rounded-lg bg-recessed border border-line font-mono text-xs sm:text-sm text-ink-secondary leading-relaxed whitespace-pre-wrap break-words">
             {typeof result === "string"
               ? result
               : JSON.stringify(result, null, 2)}

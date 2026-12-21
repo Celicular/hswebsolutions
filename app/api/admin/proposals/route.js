@@ -5,57 +5,58 @@ import {
   logProposalAction,
 } from "../../../lib/proposal-utils-server";
 import { validateProposalData } from "../../../lib/proposal-utils";
+import { isAdminAuthorized } from "../../../lib/auth";
 
-// GET all proposals
 export async function GET(request) {
+  if (!isAdminAuthorized(request)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get("page")) || 1;
-    const limit = parseInt(searchParams.get("limit")) || 10;
+    const page = Math.max(1, parseInt(searchParams.get("page"), 10) || 1);
+    const limit = Math.max(1, Math.min(100, parseInt(searchParams.get("limit"), 10) || 10));
     const status = searchParams.get("status") || "";
     const search = searchParams.get("search") || "";
-
     const offset = (page - 1) * limit;
-    let query = "SELECT * FROM proposals WHERE 1=1";
-    let countQuery = "SELECT COUNT(*) as total FROM proposals WHERE 1=1";
-    let values = [];
+
+    const conditions = [];
+    const values = [];
 
     if (status) {
-      query += " AND status = ?";
-      countQuery += " AND status = ?";
       values.push(status);
+      conditions.push(`status = $${values.length}`);
     }
 
     if (search) {
-      query +=
-        " AND (client_name LIKE ? OR client_email LIKE ? OR proposal_id LIKE ?)";
-      countQuery +=
-        " AND (client_name LIKE ? OR client_email LIKE ? OR proposal_id LIKE ?)";
-      const searchVal = `%${search}%`;
-      values.push(searchVal, searchVal, searchVal);
+      values.push(`%${search}%`);
+      const idx = values.length;
+      conditions.push(
+        `(client_name ILIKE $${idx} OR client_email ILIKE $${idx} OR proposal_id ILIKE $${idx})`
+      );
     }
 
-    // Get total count
+    const whereSql = conditions.length > 0 ? ` WHERE ${conditions.join(" AND ")}` : "";
+
     const countResult = await executeQuery({
-      query: countQuery,
-      values: values,
+      query: `SELECT COUNT(*)::int AS total FROM proposals${whereSql}`,
+      values,
     });
-    const total = countResult[0]?.total || 0;
+    const total = Number(countResult[0]?.total || 0);
 
-    // Get paginated results
-    query += " ORDER BY created_at DESC LIMIT ? OFFSET ?";
+    const dataValues = [...values, limit, offset];
     const proposals = await executeQuery({
-      query: query,
-      values: [...values, limit, offset],
+      query: `SELECT * FROM proposals${whereSql} ORDER BY created_at DESC LIMIT $${dataValues.length - 1} OFFSET $${dataValues.length}`,
+      values: dataValues,
     });
 
-    // Parse JSON fields
     const parsedProposals = proposals.map((p) => ({
       ...p,
+      total_amount: Number(p.total_amount),
       milestones:
         typeof p.milestones === "string"
           ? JSON.parse(p.milestones)
-          : p.milestones,
+          : p.milestones || [],
     }));
 
     return NextResponse.json(
@@ -80,12 +81,14 @@ export async function GET(request) {
   }
 }
 
-// POST - Create new proposal
 export async function POST(request) {
+  if (!isAdminAuthorized(request)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const data = await request.json();
 
-    // Validate data
     const validationErrors = validateProposalData(data);
     if (validationErrors) {
       return NextResponse.json(
@@ -94,14 +97,10 @@ export async function POST(request) {
       );
     }
 
-    // Generate unique proposal ID
     const proposalId = await generateProposalId();
-
-    // Prepare milestones JSON
     const milestonesJson = JSON.stringify(data.milestones || []);
 
-    // Insert proposal
-    const result = await executeQuery({
+    await executeQuery({
       query: `
         INSERT INTO proposals (
           proposal_id, client_name, client_phone, client_email,
@@ -109,7 +108,7 @@ export async function POST(request) {
           pdf_google_drive_link, payment_policies, total_amount,
           advance_payment_count, milestone_count, milestones,
           notes, status, payment_status, created_by
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15, $16, $17, $18)
       `,
       values: [
         proposalId,
@@ -133,8 +132,7 @@ export async function POST(request) {
       ],
     });
 
-    // Log action
-    await logProposalAction(proposalId, "created", data.created_by);
+    await logProposalAction(proposalId, "created", data.created_by || null);
 
     return NextResponse.json(
       {

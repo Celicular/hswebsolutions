@@ -1,240 +1,167 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import styles from './Integrations.module.css';
-import Link from 'next/link';
+import { useState } from "react";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
+import { FaArrowRight } from "react-icons/fa";
+import HydrateCard from "../../components/HydrateCard";
 
-// Group integrations by category
-const INTEGRATION_CATEGORIES = {
+const categories = {
   CMS: [
-    { name: 'WordPress', description: 'World\'s most popular CMS with extensive plugin ecosystem.' },
-    { name: 'Drupal', description: 'Enterprise-grade CMS for complex sites and applications.' },
-    { name: 'Joomla', description: 'Flexible content management system with robust extensions.' }
+    { name: "WordPress", desc: "Flexible publishing workflow with custom themes and clean plugins." },
+    { name: "Drupal", desc: "Structured enterprise CMS for content-heavy organizations." },
+    { name: "Joomla", desc: "Extensible content management platform for multi-role sites." },
   ],
   ECOMMERCE: [
-    { name: 'WooCommerce', description: 'Customizable eCommerce platform built on WordPress.' },
-    { name: 'Magento', description: 'Powerful eCommerce solution for growing businesses.' },
-    { name: 'Shopify', description: 'All-in-one commerce platform to sell online and in-person.' }
+    { name: "WooCommerce", desc: "Customizable WordPress storefront with full checkout control." },
+    { name: "Magento", desc: "Heavy-duty catalog engine for multi-vendor retail operations." },
+    { name: "Shopify", desc: "Hosted commerce platform for fast launches and POS sync." },
   ],
   DEVELOPER: [
-    { name: 'Git', description: 'Version control system for tracking code changes.' },
-    { name: 'Node.js', description: 'JavaScript runtime for server-side applications.' },
-    { name: 'Docker', description: 'Containerization platform for consistent deployments.' }
+    { name: "Git", desc: "Versioned source control and structured release workflows." },
+    { name: "Node.js", desc: "Fast server runtime for APIs, bots, and background workers." },
+    { name: "Docker", desc: "Containerized builds for repeatable staging and production." },
   ],
   MARKETING: [
-    { name: 'Google Analytics', description: 'Web analytics service for tracking website traffic.' },
-    { name: 'Mailchimp', description: 'Email marketing platform for campaigns and automation.' },
-    { name: 'HubSpot', description: 'All-in-one inbound marketing, sales, and CRM software.' }
-  ]
-};
-
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.08,
-      delayChildren: 0.2
-    }
-  }
-};
-
-const titleVariants = {
-  hidden: { opacity: 0, y: -20 },
-  visible: { 
-    opacity: 1, 
-    y: 0,
-    transition: {
-      duration: 0.6,
-      ease: "easeOut"
-    }
-  }
-};
-
-const cardVariants = {
-  hidden: { opacity: 0, scale: 0.9, y: 20 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: {
-      type: "spring",
-      damping: 15,
-      stiffness: 100
-    }
-  },
-  hover: {
-    scale: 1.03,
-    boxShadow: "0 10px 25px rgba(0, 0, 0, 0.15)",
-    y: -5
-  },
-  tap: { scale: 0.98 }
-};
-
-const pillVariants = {
-  inactive: { 
-    opacity: 0.7,
-    scale: 0.98,
-    boxShadow: "0 2px 4px rgba(0, 0, 0, 0.05)"
-  },
-  active: { 
-    opacity: 1,
-    scale: 1,
-    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)"
-  }
+    { name: "Google Analytics", desc: "Event, funnel, and conversion tracking via GA4." },
+    { name: "Mailchimp", desc: "Email automation and subscriber list syncing." },
+    { name: "HubSpot", desc: "CRM lead capture, pipelines, and follow-up sequences." },
+  ],
 };
 
 export default function Integrations() {
-  const [activeCategory, setActiveCategory] = useState('CMS');
-  
+  const [active, setActive] = useState("CMS");
+
   return (
-    <section className={styles.integrations}>
-      <div className={styles.shapeDivider}>
-        <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
-          <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z"></path>
-        </svg>
-      </div>
-      
-      <div className={styles.container}>
-        <motion.div 
-          className={styles.headerSection}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={containerVariants}
-        >
-          <motion.h2 
-            className={styles.sectionTitle}
-            variants={titleVariants}
-          >
-            Powerful Integrations
-            <span className={styles.titleAccent}></span>
-          </motion.h2>
-          
-          <motion.p 
-            className={styles.sectionDescription}
-            variants={titleVariants}
-          >
-            Our hosting plans seamlessly connect with your favorite platforms.
-            Set up your technology stack with just a few clicks.
-          </motion.p>
-          
-          <motion.div className={styles.categoryPills}>
-            {Object.keys(INTEGRATION_CATEGORIES).map((category) => (
-              <motion.button
-                key={category}
-                className={`${styles.categoryPill} ${activeCategory === category ? styles.activePill : ''}`}
-                onClick={() => setActiveCategory(category)}
-                variants={pillVariants}
-                initial="inactive"
-                animate={activeCategory === category ? "active" : "inactive"}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                {category.charAt(0).toUpperCase() + category.slice(1).toLowerCase()}
-                {activeCategory === category && (
-                  <motion.span 
-                    className={styles.activePillIndicator}
-                    layoutId="pillIndicator"
-                  />
-                )}
-              </motion.button>
-            ))}
-          </motion.div>
-        </motion.div>
-        
-        <AnimatePresence mode="wait">
-          <motion.div 
-            key={activeCategory}
-            className={styles.integrationsGrid}
+    <section className="w-full bg-main text-ink-main py-20 lg:py-32 border-b border-line">
+      <div className="w-full px-5 sm:px-8 lg:px-12 xl:px-14">
+        <div className="grid grid-cols-1 lg:grid-cols-[24%_1fr] gap-8 lg:gap-16 mb-14">
+          <p className="text-[0.8rem] font-medium uppercase tracking-[0.14em] text-ink-muted">
+            03 / Ecosystem
+          </p>
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.5 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.6 }}
+            className="flex flex-col xl:flex-row xl:items-end justify-between gap-8"
           >
-            {INTEGRATION_CATEGORIES[activeCategory].map((integration, index) => (
-              <motion.div 
-                key={integration.name}
-                className={styles.integrationCard}
-                variants={cardVariants}
-                initial="hidden"
-                whileInView="visible"
-                whileHover="hover"
-                whileTap="tap"
-                viewport={{ once: true, amount: 0.1 }}
-                custom={index}
-              >
-                <div className={styles.integrationContent}>
-                  <div className={styles.iconIndicator}>
-                    <span className={styles.iconText}>{integration.name.charAt(0)}</span>
-                    <div className={styles.glowEffect}></div>
-                  </div>
-                  
-                  <h3 className={styles.integrationName}>
-                    {integration.name}
-                    <div className={styles.nameUnderline}></div>
-                  </h3>
-                  
-                  <p className={styles.integrationDescription}>
-                    {integration.description}
-                  </p>
-                  
-                  <div className={styles.integrationFeatures}>
-                    <span className={styles.feature}>Quick Setup</span>
-                    <span className={styles.feature}>Auto Updates</span>
-                  </div>
-                </div>
-                
-                <div className={styles.cardBackground}>
-                  <div className={styles.bgCircle}></div>
-                  <div className={styles.bgSquare}></div>
-                </div>
-              </motion.div>
-            ))}
+            <div>
+              <h2 className="font-display text-[clamp(2.3rem,4.5vw,4.1rem)] font-medium leading-[1.06] tracking-[-0.032em] text-ink-main max-w-[16ch] mb-4">
+                Supported integrations.
+              </h2>
+              <p className="text-[1.04rem] lg:text-[1.12rem] text-ink-muted leading-relaxed max-w-[58ch]">
+                Connect your website cleanly with the CMS, commerce, analytics, and developer tools you already use.
+              </p>
+            </div>
+
+            <div
+              className="inline-flex flex-wrap items-center gap-1 p-1.5 rounded-full bg-main-alt border border-line self-start xl:self-end shrink-0"
+              role="tablist"
+              aria-label="Integration categories"
+            >
+              {Object.keys(categories).map((cat) => {
+                const isActive = active === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActive(cat)}
+                    className={`relative px-4 sm:px-5 py-2.5 rounded-full text-[0.76rem] font-semibold tracking-[0.1em] uppercase transition-colors whitespace-nowrap ${
+                      isActive
+                        ? "text-white dark:text-[#041009]"
+                        : "text-ink-secondary hover:text-ink-main"
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="integrationsTabIndicator"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                        className="absolute inset-0 rounded-full bg-[#05070c] dark:bg-loud"
+                      />
+                    )}
+                    <span className="relative z-10">{cat}</span>
+                  </button>
+                );
+              })}
+            </div>
           </motion.div>
-        </AnimatePresence>
-        
-        <motion.div 
-          className={styles.integrationsFooter}
-          initial={{ opacity: 0, y: 30 }}
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.3 }}
-          viewport={{ once: true }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.55 }}
         >
-          <div className={styles.footerContent}>
-            <p className={styles.footerText}>
-              Don't see what you need? We support hundreds of additional integrations.
-            </p>
-            <Link href="/contact" className={styles.ctaButton}>
-              Get Custom Integration Support
-              <motion.span 
-                className={styles.btnArrow}
-                initial={{ x: 0 }}
-                animate={{ x: [0, 5, 0] }}
-                transition={{ 
-                  repeat: Infinity,
-                  repeatDelay: 1.5,
-                  duration: 1
-                }}
-              >→</motion.span>
-            </Link>
-          </div>
-          
-          <div className={styles.footerDecoration}>
-            <div className={styles.decorationDot}></div>
-            <div className={styles.decorationLine}></div>
-            <div className={styles.decorationDot}></div>
-          </div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={active}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-7"
+            >
+              {categories[active].map((item, idx) => (
+                <HydrateCard
+                  key={`${active}-${item.name}`}
+                  variant="origami"
+                  index={idx}
+                  delayStep={0.09}
+                  amount={0.08}
+                  className="rounded-2xl overflow-hidden"
+                >
+                  <article className="h-full flex flex-col justify-between min-h-[290px] rounded-2xl bg-main-alt border border-line p-8 sm:p-10 transition-colors hover:border-loud/50">
+                    <div>
+                      <div className="flex items-center justify-between gap-4 mb-8">
+                        <span className="w-12 h-12 rounded-xl bg-[#05070c] text-loud border border-white/10 font-display text-xl font-medium flex items-center justify-center shrink-0">
+                          {item.name.charAt(0)}
+                        </span>
+                        <span className="font-mono text-[0.78rem] font-semibold text-ink-muted">
+                          0{idx + 1}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-[1.7rem] lg:text-[2rem] font-medium tracking-tight text-ink-main mb-3">
+                        {item.name}
+                      </h3>
+                      <p className="text-[0.98rem] text-ink-secondary leading-relaxed">
+                        {item.desc}
+                      </p>
+                    </div>
+
+                    <div className="pt-6 mt-8 border-t border-line flex items-center justify-between gap-4 text-[0.76rem] font-mono uppercase tracking-[0.1em] text-ink-muted">
+                      <span>Quick Setup</span>
+                      <span className="text-loud font-semibold">Maintained</span>
+                    </div>
+                  </article>
+                </HydrateCard>
+              ))}
+            </motion.div>
+          </AnimatePresence>
         </motion.div>
-      </div>
-      
-      <div className={styles.bottomShapeDivider}>
-        <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
-          <path d="M985.66,92.83C906.67,72,823.78,31,743.84,14.19c-82.26-17.34-168.06-16.33-250.45.39-57.84,11.73-114,31.07-172,41.86A600.21,600.21,0,0,1,0,27.35V120H1200V95.8C1132.19,118.92,1055.71,111.31,985.66,92.83Z"></path>
-        </svg>
+
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.5 }}
+          className="mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 rounded-2xl bg-[#05070c] text-white border border-[#05070c] dark:border-white/15 px-7 py-6 sm:px-9"
+        >
+          <span className="text-[0.98rem] text-white/85">
+            Need a custom webhook, ERP, or internal API connection?
+          </span>
+          <Link
+            href="/contact"
+            className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-loud hover:bg-loud-hover text-[#041009] text-[0.88rem] font-semibold transition-colors shrink-0 no-underline"
+          >
+            <span>Request Custom Integration</span>
+            <FaArrowRight className="text-[0.72rem]" />
+          </Link>
+        </motion.div>
       </div>
     </section>
   );
-} 
+}

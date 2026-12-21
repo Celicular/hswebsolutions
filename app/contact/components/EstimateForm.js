@@ -2,10 +2,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import styles from './EstimateForm.module.css';
-import LoadingSpinner from './LoadingSpinner';
-
-// Import form stage components
 import BasicInfo from './form-stages/BasicInfo';
 import WebsiteNeeds from './form-stages/WebsiteNeeds';
 import TechnicalChoices from './form-stages/TechnicalChoices';
@@ -15,17 +11,15 @@ import ReviewForm from './form-stages/ReviewForm';
 const EstimateForm = () => {
   const [currentStage, setCurrentStage] = useState(1);
   const formContainerRef = useRef(null);
-  
-  // Add effect to detect and set theme
+
   useEffect(() => {
-    const isDarkMode = document.documentElement.classList.contains('dark-mode') || 
-                       window.matchMedia('(prefers-color-scheme: dark)').matches;
-    
+    const isDarkMode = document.documentElement.classList.contains('dark-mode') ||
+      window.matchMedia('(prefers-color-scheme: dark)').matches;
+
     if (formContainerRef.current) {
       formContainerRef.current.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
     }
-    
-    // Watch for theme changes
+
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
         if (mutation.attributeName === 'class') {
@@ -36,48 +30,42 @@ const EstimateForm = () => {
         }
       });
     });
-    
+
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class'],
     });
-    
-    // Add listener for system theme changes
+
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const handleChange = (e) => {
       if (formContainerRef.current) {
         formContainerRef.current.setAttribute(
-          'data-theme', 
+          'data-theme',
           e.matches ? 'dark' : 'light'
         );
       }
     };
-    
+
     mediaQuery.addEventListener('change', handleChange);
-    
+
     return () => {
       observer.disconnect();
       mediaQuery.removeEventListener('change', handleChange);
     };
   }, []);
-  
+
   const [formData, setFormData] = useState({
-    // Basic Info
     name: '',
     businessName: '',
     email: '',
     phone: '',
     oldWebsite: '',
     socialHandles: [{ platform: '', handle: '' }],
-    
-    // Website Needs
     websiteDesignApproach: '',
     pageCount: '',
     mobileFirst: true,
     websiteDescription: '',
     convertOldWebsite: false,
-    
-    // Technical Choices
     frontendStack: [],
     backend: '',
     database: '',
@@ -96,34 +84,31 @@ const EstimateForm = () => {
       needManagement: false
     },
     deliveryTimeframe: '',
-    
-    // Budget & Timeline
     budget: '',
     timeline: '',
     additionalInfo: ''
   });
-  
+
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  
+
   const totalStages = 5;
-  
+
   const updateFields = (data) => {
     setFormData({ ...formData, ...data });
   };
-  
+
   const validateStage = (stage) => {
     const newErrors = {};
     let isValid = true;
-    
+
     if (stage === 1) {
-      // Validate Basic Info
       if (!formData.name.trim()) {
         newErrors.name = 'Name is required';
         isValid = false;
       }
-      
+
       if (!formData.email.trim()) {
         newErrors.email = 'Email is required';
         isValid = false;
@@ -131,71 +116,62 @@ const EstimateForm = () => {
         newErrors.email = 'Invalid email format';
         isValid = false;
       }
-      
+
       if (!formData.phone.trim()) {
         newErrors.phone = 'Mobile number is required';
         isValid = false;
       }
-    }
-    
-    else if (stage === 2) {
-      // Validate Website Needs
+    } else if (stage === 2) {
       if (!formData.websiteDesignApproach) {
         newErrors.websiteDesignApproach = 'Website design approach is required';
         isValid = false;
       }
-      
+
       if (!formData.pageCount) {
         newErrors.pageCount = 'Page count is required';
         isValid = false;
       }
-      
+
       if (!formData.websiteDescription.trim()) {
         newErrors.websiteDescription = 'Website description is required';
         isValid = false;
       }
-    }
-    
-    else if (stage === 3) {
-      // Validate Technical Choices
+    } else if (stage === 3) {
       if (!formData.frontendStack || formData.frontendStack.length === 0) {
         newErrors.frontendStack = 'Please select at least one frontend technology';
         isValid = false;
       }
-      
+
       if (!formData.backend) {
         newErrors.backend = 'Backend technology is required';
         isValid = false;
       }
-      
+
       if (!formData.database) {
         newErrors.database = 'Database selection is required';
         isValid = false;
       }
-      
+
       if (!formData.deliveryTimeframe) {
         newErrors.deliveryTimeframe = 'Delivery timeframe is required';
         isValid = false;
       }
-    }
-    
-    else if (stage === 4) {
-      // Validate Budget & Timeline
+    } else if (stage === 4) {
       if (!formData.budget) {
         newErrors.budget = 'Budget range is required';
         isValid = false;
       }
-      
+
       if (!formData.timeline) {
         newErrors.timeline = 'Timeline is required';
         isValid = false;
       }
     }
-    
+
     setErrors(newErrors);
     return isValid;
   };
-  
+
   const handleNext = () => {
     if (validateStage(currentStage)) {
       if (currentStage < totalStages) {
@@ -205,22 +181,18 @@ const EstimateForm = () => {
       }
     }
   };
-  
+
   const handlePrevious = () => {
     if (currentStage > 1) {
       setCurrentStage(currentStage - 1);
     }
   };
-  
+
   const handleSubmit = async () => {
     setLoading(true);
-    
+
     try {
-      // Here we would normally send the data to a server
-      // For demo purposes, we'll simulate a delay
       await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Show success
       setSubmitted(true);
     } catch (error) {
       console.error('Error submitting form:', error);
@@ -229,42 +201,61 @@ const EstimateForm = () => {
       setLoading(false);
     }
   };
-  
+
   if (submitted) {
     return (
-      <div className={styles.formContainer} ref={formContainerRef}>
-        <div className={styles.formStage}>
-          <h2 className={styles.stageTitle}>Thank You!</h2>
-          <p>Your estimate request has been submitted successfully. We'll get back to you within 24-48 hours.</p>
+      <div className="w-full" ref={formContainerRef}>
+        <div className="rounded-2xl bg-recessed border border-line p-10 text-center">
+          <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-loud-soft border border-loud-border text-2xl font-bold text-status-ok">
+            ✓
+          </div>
+          <h2 className="font-display text-2xl font-bold text-ink-main mb-2">Thank You!</h2>
+          <p className="text-sm text-ink-secondary leading-relaxed">
+            Your estimate request has been submitted successfully. We&apos;ll get back to you within 24-48 hours.
+          </p>
         </div>
       </div>
     );
   }
-  
+
   return (
-    <div className={styles.formContainer} ref={formContainerRef}>
-      {/* Progress indicator */}
-      <div className={styles.progressIndicator}>
-        {[1, 2, 3, 4, 5].map((step) => (
-          <div key={step} className={styles.progressStep}>
-            <div 
-              className={`${styles.stepCircle} ${currentStage === step ? styles.active : ''} ${currentStage > step ? styles.completed : ''}`}
-            >
-              {currentStage > step ? '✓' : step}
+    <div className="w-full" ref={formContainerRef}>
+      <div className="mb-8 flex items-start justify-between gap-2 overflow-x-auto pb-2">
+        {[1, 2, 3, 4, 5].map((step) => {
+          const isActive = currentStage === step;
+          const isCompleted = currentStage > step;
+          return (
+            <div key={step} className="flex flex-1 min-w-[72px] flex-col items-center text-center gap-2">
+              <div
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold border transition-colors ${
+                  isCompleted
+                    ? 'bg-status-ok border-status-ok text-white'
+                    : isActive
+                      ? 'bg-loud border-loud text-loud-ink'
+                      : 'bg-recessed border-line-strong text-ink-muted'
+                }`}
+              >
+                {isCompleted ? '✓' : step}
+              </div>
+              <div
+                className={`text-xs font-medium leading-tight ${
+                  isActive
+                    ? 'text-loud'
+                    : isCompleted
+                      ? 'text-ink-main'
+                      : 'text-ink-muted'
+                }`}
+              >
+                {step === 1 ? 'Basic Info' :
+                  step === 2 ? 'Website Needs' :
+                    step === 3 ? 'Technical Choices' :
+                      step === 4 ? 'Budget & Timeline' : 'Review'}
+              </div>
             </div>
-            <div 
-              className={`${styles.stepLabel} ${currentStage === step ? styles.active : ''} ${currentStage > step ? styles.completed : ''}`}
-            >
-              {step === 1 ? 'Basic Info' : 
-               step === 2 ? 'Website Needs' : 
-               step === 3 ? 'Technical Choices' : 
-               step === 4 ? 'Budget & Timeline' : 'Review'}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
-      
-      {/* Form stages */}
+
       <form onSubmit={(e) => {
         e.preventDefault();
         if (currentStage === 5) {
@@ -282,53 +273,61 @@ const EstimateForm = () => {
             transition={{ duration: 0.3 }}
           >
             {currentStage === 1 && (
-              <BasicInfo 
-                formData={formData} 
-                updateFields={updateFields} 
+              <BasicInfo
+                formData={formData}
+                updateFields={updateFields}
               />
             )}
-            
+
             {currentStage === 2 && (
-              <WebsiteNeeds 
-                formData={formData} 
-                updateFields={updateFields} 
+              <WebsiteNeeds
+                formData={formData}
+                updateFields={updateFields}
               />
             )}
-            
+
             {currentStage === 3 && (
-              <TechnicalChoices 
-                formData={formData} 
-                updateFields={updateFields} 
+              <TechnicalChoices
+                formData={formData}
+                updateFields={updateFields}
               />
             )}
-            
+
             {currentStage === 4 && (
-              <BudgetTimeline 
-                formData={formData} 
-                updateFields={updateFields} 
+              <BudgetTimeline
+                formData={formData}
+                updateFields={updateFields}
               />
             )}
-            
+
             {currentStage === 5 && (
               <ReviewForm formData={formData} />
             )}
           </motion.div>
         </AnimatePresence>
-        
-        <div className={styles.buttonGroup}>
-          {currentStage > 1 && (
-            <button 
-              type="button" 
-              className={styles.secondaryButton} 
+
+        {Object.keys(errors).length > 0 && (
+          <div className="mt-6 rounded-xl bg-status-err-bg border border-status-err px-4 py-3 text-sm text-status-err">
+            {Object.values(errors)[0]}
+          </div>
+        )}
+
+        <div className="mt-8 pt-6 border-t border-line flex items-center justify-between gap-4">
+          {currentStage > 1 ? (
+            <button
+              type="button"
+              className="rounded-full border border-line-strong bg-recessed px-6 py-2.5 text-sm font-semibold text-ink-main transition-colors hover:border-loud hover:text-loud"
               onClick={handlePrevious}
             >
               Previous
             </button>
+          ) : (
+            <div />
           )}
-          
-          <button 
-            type={currentStage === 5 ? "submit" : "button"} 
-            className={styles.primaryButton}
+
+          <button
+            type={currentStage === 5 ? "submit" : "button"}
+            className="rounded-full bg-loud px-7 py-2.5 text-sm font-semibold text-loud-ink transition-colors hover:bg-loud-hover disabled:opacity-60 disabled:pointer-events-none"
             onClick={currentStage < 5 ? handleNext : undefined}
             disabled={loading}
           >
@@ -340,4 +339,4 @@ const EstimateForm = () => {
   );
 };
 
-export default EstimateForm; 
+export default EstimateForm;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import styles from "./ProposalForm.module.css";
 import Step1ClientCompanyDetails from "./Step1ClientCompanyDetails";
 import Step2PaymentPolicies from "./Step2PaymentPolicies";
 import Step3Milestones from "./Step3Milestones";
@@ -21,7 +20,6 @@ export default function CreateProposalForm({ onSuccess }) {
   const [submitSuccess, setSubmitSuccess] = useState("");
 
   const [formData, setFormData] = useState({
-    // Step 1
     clientName: "",
     clientPhone: "",
     clientEmail: "",
@@ -29,17 +27,11 @@ export default function CreateProposalForm({ onSuccess }) {
     companyPhone: "",
     companyEmail: "",
     oldWebsiteUrl: "",
-
-    // Step 2
     pdfLink: "",
     paymentMethods: [],
     paymentTerms: "",
     additionalPolicies: "",
-
-    // Step 3
     milestones: [],
-
-    // General
     projectTitle: "",
     projectDescription: "",
     industry: "",
@@ -68,7 +60,6 @@ export default function CreateProposalForm({ onSuccess }) {
     setSubmitSuccess("");
 
     try {
-      // Convert camelCase to snake_case for API
       const apiPayload = {
         client_name: formData.clientName,
         client_phone: formData.clientPhone,
@@ -143,37 +134,59 @@ export default function CreateProposalForm({ onSuccess }) {
   )?.component;
 
   return (
-    <div className={styles.formContainer}>
-      {/* Header */}
-      <div className={styles.formHeader}>
-        <h1>Create New Proposal</h1>
-        <p>Build a professional proposal for your client</p>
+    <div className="bg-accent border border-line rounded-2xl p-6 sm:p-8 shadow-soft space-y-6">
+      <div className="pb-4 border-b border-line">
+        <h1 className="text-2xl font-bold text-ink-main">
+          Create New Proposal
+        </h1>
+        <p className="text-sm text-ink-muted mt-1">
+          Build a professional proposal for your client
+        </p>
       </div>
 
-      {/* Progress Indicator */}
-      <div className={styles.progressIndicator}>
-        {STEPS.map((step) => (
-          <div
-            key={step.number}
-            className={`${styles.progressStep} ${
-              step.number === currentStep ? styles.active : ""
-            } ${step.number < currentStep ? styles.completed : ""}`}
-          >
-            <div className={styles.stepNumber}>
-              {step.number < currentStep ? "✓" : step.number}
+      <div className="relative flex items-start justify-between gap-2 py-2">
+        <div className="hidden sm:block absolute top-7 left-10 right-10 h-px bg-line-strong" />
+        {STEPS.map((step) => {
+          const isActive = step.number === currentStep;
+          const isCompleted = step.number < currentStep;
+          return (
+            <div
+              key={step.number}
+              className="relative z-10 flex-1 flex flex-col items-center gap-2 text-center"
+            >
+              <div
+                className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold border transition-colors ${
+                  isActive
+                    ? "bg-loud border-loud text-loud-ink"
+                    : isCompleted
+                    ? "bg-status-ok border-status-ok text-white"
+                    : "bg-recessed border-line-strong text-ink-muted"
+                }`}
+              >
+                {isCompleted ? "✓" : step.number}
+              </div>
+              <div
+                className={`hidden sm:block text-xs font-medium ${
+                  isActive
+                    ? "text-loud"
+                    : isCompleted
+                    ? "text-status-ok"
+                    : "text-ink-muted"
+                }`}
+              >
+                {step.label}
+              </div>
             </div>
-            <div className={styles.stepLabel}>{step.label}</div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      {/* Messages */}
       {submitError && (
-        <div className={styles.errorAlert}>
+        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-status-err-bg border border-status-err/40 text-status-err text-sm font-medium">
           <span>⚠️ {submitError}</span>
           <button
             onClick={() => setSubmitError("")}
-            className={styles.closeBtn}
+            className="text-status-err hover:opacity-75 text-base leading-none"
           >
             ✕
           </button>
@@ -181,18 +194,17 @@ export default function CreateProposalForm({ onSuccess }) {
       )}
 
       {submitSuccess && (
-        <div className={styles.successAlert}>
+        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-status-ok/15 border border-status-ok/40 text-status-ok text-sm font-medium">
           <span>{submitSuccess}</span>
           <button
             onClick={() => setSubmitSuccess("")}
-            className={styles.closeBtn}
+            className="text-status-ok hover:opacity-75 text-base leading-none"
           >
             ✕
           </button>
         </div>
       )}
 
-      {/* Current Step */}
       {CurrentComponent && (
         <CurrentComponent
           formData={formData}
@@ -204,42 +216,40 @@ export default function CreateProposalForm({ onSuccess }) {
         />
       )}
 
-      {/* Step Info */}
-      <div className={styles.stepInfo}>
-        <span className={styles.stepCounter}>
+      <div className="space-y-2 pt-2">
+        <span className="block text-xs font-medium text-ink-muted">
           Step {currentStep} of {STEPS.length}
         </span>
-        <div className={styles.progressBar}>
+        <div className="w-full h-2 rounded-full bg-recessed overflow-hidden border border-line">
           <div
-            className={styles.progressFill}
+            className="h-full rounded-full bg-loud transition-all duration-300"
             style={{ width: `${(currentStep / STEPS.length) * 100}%` }}
           />
         </div>
       </div>
 
-      {/* Navigation Buttons */}
-      <div className={styles.navigationButtons}>
+      <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-line">
         <button
-          className={styles.prevButton}
           onClick={handlePrev}
           disabled={currentStep === 1 || isSubmitting}
+          className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-main-alt hover:bg-accent-2 text-ink-main border border-line-strong text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           ← Previous
         </button>
 
         {currentStep === STEPS.length ? (
           <button
-            className={styles.submitButton}
             onClick={handleSubmit}
             disabled={isSubmitting}
+            className="inline-flex items-center justify-center px-7 py-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? "Creating..." : "✓ Create Proposal"}
           </button>
         ) : (
           <button
-            className={styles.nextButton}
             onClick={handleNext}
             disabled={isSubmitting}
+            className="inline-flex items-center justify-center px-7 py-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Next →
           </button>

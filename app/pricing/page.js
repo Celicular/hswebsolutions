@@ -8,7 +8,6 @@ import Integrations from './components/Integrations';
 import SupportAndMaintenance from './components/SupportAndMaintenance';
 import PricingCTA from './components/PricingCTA';
 import Loading from './components/Loading';
-import styles from './page.module.css';
 
 export const metadata = {
   title: 'Pricing - HS Web Solutions',
@@ -17,32 +16,32 @@ export const metadata = {
 
 export default function PricingPage() {
   return (
-    <div className={styles.container}>
+    <div className="min-h-screen flex flex-col bg-main text-ink-main overflow-x-clip">
       <Navbar />
-      
-      <div className={styles.pageContent}>
+
+      <main className="flex-1 w-full flex flex-col">
         <PricingHero />
-        
+
         <Suspense fallback={<Loading />}>
           <HostingPlans />
         </Suspense>
-        
+
         <Suspense fallback={<Loading />}>
           <TechnologyTiers />
         </Suspense>
-        
+
         <Suspense fallback={<Loading />}>
           <Integrations />
         </Suspense>
-        
+
         <Suspense fallback={<Loading />}>
           <SupportAndMaintenance />
         </Suspense>
-        
+
         <PricingCTA />
-      </div>
-      
+      </main>
+
       <Footer />
     </div>
   );
-} 
+}

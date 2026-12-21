@@ -2,11 +2,21 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useRouter } from "next/navigation";
-import styles from "./admin.module.css";
 import CreateProposalForm from "./components/proposals/CreateProposalForm";
 import ProposalsListView from "./components/proposals/ProposalsListView";
 import QueryRunner from "./components/QueryRunner";
 import { useInitialTab } from "./components/AdminTabs";
+
+function getSubmissionStatusClasses(status) {
+  const map = {
+    pending: "bg-loud-soft text-loud border border-loud-border",
+    in_review: "bg-accent-2 text-ink-main border border-line-strong",
+    quoted: "bg-status-ok/15 text-status-ok border border-status-ok/30",
+    accepted: "bg-status-ok/15 text-status-ok border border-status-ok/30",
+    rejected: "bg-status-err-bg text-status-err border border-status-err/30",
+  };
+  return map[status] || "bg-recessed text-ink-secondary border border-line-strong";
+}
 
 function AdminDashboardContent() {
   const router = useRouter();
@@ -18,7 +28,6 @@ function AdminDashboardContent() {
   const [editingUser, setEditingUser] = useState(null);
   const [formData, setFormData] = useState({ userid: "", password: "" });
 
-  // New state for estimate submissions
   const [submissions, setSubmissions] = useState([]);
   const [submissionsLoading, setSubmissionsLoading] = useState(true);
   const [submissionsError, setSubmissionsError] = useState("");
@@ -34,21 +43,16 @@ function AdminDashboardContent() {
   const [totalSubmissions, setTotalSubmissions] = useState(0);
   const submissionsPerPage = 10;
 
-  // Add a fallback state to handle when the database isn't properly set up
   const [dbConfigured, setDbConfigured] = useState(true);
 
   useEffect(() => {
-    // Check if user is logged in, if not redirect to login page
     const isLoggedIn = localStorage.getItem("adminLoggedIn") === "true";
     if (!isLoggedIn) {
       router.push("/admin/login");
       return;
     }
 
-    // Fetch users data
     fetchUsers();
-
-    // Fetch submissions data
     fetchSubmissions();
   }, [router]);
 
@@ -161,7 +165,6 @@ function AdminDashboardContent() {
       const data = await response.json();
 
       if (response.ok) {
-        // Update local state
         if (currentSubmission && currentSubmission.submission_id === id) {
           setCurrentSubmission({
             ...currentSubmission,
@@ -169,7 +172,6 @@ function AdminDashboardContent() {
           });
         }
 
-        // Refresh submissions list
         fetchSubmissions();
       } else {
         setSubmissionsError(
@@ -192,7 +194,7 @@ function AdminDashboardContent() {
 
   const applyFilters = (e) => {
     e.preventDefault();
-    setSubmissionPage(1); // Reset to first page when filtering
+    setSubmissionPage(1);
     fetchSubmissions();
   };
 
@@ -223,7 +225,10 @@ function AdminDashboardContent() {
     });
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/admin/logout", { method: "POST" });
+    } catch {}
     localStorage.removeItem("adminLoggedIn");
     router.push("/admin/login");
   };
@@ -320,677 +325,860 @@ function AdminDashboardContent() {
     router.push(`/admin?tab=${tab}`);
   };
 
+  const inputBase =
+    "w-full px-3.5 py-2.5 rounded-lg bg-recessed border border-line-strong text-ink-main placeholder:text-ink-muted text-sm focus:outline-none focus:border-loud transition-colors";
+
+  const tabs = [
+    { id: "users", label: "👥 Users" },
+    { id: "proposals", label: "📋 Proposals" },
+    { id: "create-proposal", label: "➕ Create Proposal" },
+    { id: "submissions", label: "📝 Estimate Submissions" },
+    { id: "query-runner", label: "🔧 Query Runner" },
+  ];
+
   return (
-    <div className={styles.dashboard}>
-      <div className={styles.header}>
-        <h1>Admin Dashboard</h1>
-        <button onClick={handleLogout} className={styles.logoutButton}>
-          Logout
-        </button>
-      </div>
-
-      {error && <div className={styles.error}>{error}</div>}
-
-      {/* Tab Navigation */}
-      <div className={styles.tabNavigation}>
-        <button
-          className={`${styles.tabButton} ${
-            activeTab === "users" ? styles.tabActive : ""
-          }`}
-          onClick={() => handleTabChange("users")}
-        >
-          👥 Users
-        </button>
-        <button
-          className={`${styles.tabButton} ${
-            activeTab === "proposals" ? styles.tabActive : ""
-          }`}
-          onClick={() => handleTabChange("proposals")}
-        >
-          📋 Proposals
-        </button>
-        <button
-          className={`${styles.tabButton} ${
-            activeTab === "create-proposal" ? styles.tabActive : ""
-          }`}
-          onClick={() => handleTabChange("create-proposal")}
-        >
-          ➕ Create Proposal
-        </button>
-        <button
-          className={`${styles.tabButton} ${
-            activeTab === "submissions" ? styles.tabActive : ""
-          }`}
-          onClick={() => handleTabChange("submissions")}
-        >
-          📝 Estimate Submissions
-        </button>
-        <button
-          className={`${styles.tabButton} ${
-            activeTab === "query-runner" ? styles.tabActive : ""
-          }`}
-          onClick={() => handleTabChange("query-runner")}
-        >
-          🔧 Query Runner
-        </button>
-      </div>
-
-      {/* Tab Content */}
-      {activeTab === "users" && (
-        <div className={styles.section}>
-          <h2>Manage Users</h2>
-
-          <form
-            onSubmit={editingUser ? handleUpdateUser : handleCreateUser}
-            className={styles.form}
-          >
-            <h3>{editingUser ? "Edit User" : "Add New User"}</h3>
-            <div className={styles.formFields}>
-              <div className={styles.formGroup}>
-                <label htmlFor="userid">Username</label>
-                <input
-                  type="text"
-                  id="userid"
-                  name="userid"
-                  value={formData.userid}
-                  onChange={handleChange}
-                  required
-                  className={styles.input}
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label htmlFor="password">
-                  Password {editingUser && "(leave blank to keep current)"}
-                </label>
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  required={!editingUser}
-                  className={styles.input}
-                />
-              </div>
-            </div>
-
-            <div className={styles.formActions}>
-              <button type="submit" className={styles.button}>
-                {editingUser ? "Update User" : "Add User"}
-              </button>
-
-              {editingUser && (
-                <button
-                  type="button"
-                  onClick={cancelEditing}
-                  className={`${styles.button} ${styles.cancelButton}`}
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
-          </form>
-
-          <div className={styles.tableContainer}>
-            <h3>Users List</h3>
-            {loading ? (
-              <p>Loading users...</p>
-            ) : users.length === 0 ? (
-              <p>No users found.</p>
-            ) : (
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Username</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((user) => (
-                    <tr key={user.id}>
-                      <td>{user.id}</td>
-                      <td>{user.userid}</td>
-                      <td className={styles.actions}>
-                        <button
-                          onClick={() => startEditing(user)}
-                          className={`${styles.actionButton} ${styles.editButton}`}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDeleteUser(user.id)}
-                          className={`${styles.actionButton} ${styles.deleteButton}`}
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+    <div className="min-h-screen bg-main text-ink-main">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-line">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-ink-main">
+              Admin Dashboard
+            </h1>
+            <p className="text-sm text-ink-muted mt-1">
+              Manage users, proposals, estimate requests, and database tools
+            </p>
           </div>
+          <button
+            onClick={handleLogout}
+            className="self-start sm:self-auto px-5 py-2 rounded-full bg-main-alt hover:bg-accent-2 text-ink-main border border-line-strong text-sm font-medium transition-colors"
+          >
+            Logout
+          </button>
         </div>
-      )}
 
-      {/* Proposals List View Tab */}
-      {activeTab === "proposals" && <ProposalsListView />}
+        {error && (
+          <div className="px-4 py-3 rounded-xl bg-status-err-bg border border-status-err/40 text-status-err text-sm font-medium">
+            {error}
+          </div>
+        )}
 
-      {/* Create Proposal Tab */}
-      {activeTab === "create-proposal" && (
-        <CreateProposalForm
-          onSuccess={(proposalId) => {
-            handleTabChange("proposals");
-          }}
-        />
-      )}
-
-      {/* Estimate Submissions Tab */}
-      {activeTab === "submissions" && (
-        <div className={styles.section}>
-          <h2>Estimate Submissions</h2>
-
-          {!dbConfigured ? (
-            <div className={styles.setupMessage}>
-              <h3>Database Setup Required</h3>
-              <p>
-                The estimate submissions database tables don't appear to be set
-                up correctly.
-              </p>
-              <p>
-                Please run the database setup script to create the necessary
-                tables:
-              </p>
-              <pre className={styles.codeBlock}>
-                mysql -u root -p -e "source app/lib/db-schema.sql"
-              </pre>
-              <p>Then run the admin views script:</p>
-              <pre className={styles.codeBlock}>
-                mysql -u root -p -e "source app/lib/admin-view.sql"
-              </pre>
-              <button className={styles.button} onClick={fetchSubmissions}>
-                Retry
+        <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-main-alt border border-line">
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => handleTabChange(tab.id)}
+                className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
+                  isActive
+                    ? "bg-loud text-loud-ink font-semibold"
+                    : "text-ink-secondary hover:bg-accent-2 hover:text-ink-main"
+                }`}
+              >
+                {tab.label}
               </button>
-            </div>
-          ) : (
-            <>
-              {submissionsError && (
-                <div className={styles.error}>{submissionsError}</div>
-              )}
+            );
+          })}
+        </div>
 
-              <form onSubmit={applyFilters} className={styles.form}>
-                <h3>Filter Submissions</h3>
-                <div className={styles.formFields}>
-                  <div className={styles.formGroup}>
-                    <label htmlFor="startDate">Start Date</label>
-                    <input
-                      type="date"
-                      id="startDate"
-                      name="startDate"
-                      value={submissionFilters.startDate}
-                      onChange={handleFilterChange}
-                      className={styles.input}
-                    />
-                  </div>
+        {activeTab === "users" && (
+          <div className="bg-accent border border-line rounded-2xl p-6 sm:p-8 shadow-soft space-y-6">
+            <h2 className="text-xl font-semibold text-ink-main pb-3 border-b border-line">
+              Manage Users
+            </h2>
 
-                  <div className={styles.formGroup}>
-                    <label htmlFor="endDate">End Date</label>
-                    <input
-                      type="date"
-                      id="endDate"
-                      name="endDate"
-                      value={submissionFilters.endDate}
-                      onChange={handleFilterChange}
-                      className={styles.input}
-                    />
-                  </div>
-
-                  <div className={styles.formGroup}>
-                    <label htmlFor="status">Status</label>
-                    <select
-                      id="status"
-                      name="status"
-                      value={submissionFilters.status}
-                      onChange={handleFilterChange}
-                      className={styles.input}
-                    >
-                      <option value="">All Statuses</option>
-                      <option value="pending">Pending</option>
-                      <option value="in_review">In Review</option>
-                      <option value="quoted">Quoted</option>
-                      <option value="accepted">Accepted</option>
-                      <option value="rejected">Rejected</option>
-                    </select>
-                  </div>
-
-                  <div className={styles.formGroup}>
-                    <label htmlFor="searchTerm">
-                      Search (Name, Email, Business)
-                    </label>
-                    <input
-                      type="text"
-                      id="searchTerm"
-                      name="searchTerm"
-                      value={submissionFilters.searchTerm}
-                      onChange={handleFilterChange}
-                      placeholder="Search submissions..."
-                      className={styles.input}
-                    />
-                  </div>
+            <form
+              onSubmit={editingUser ? handleUpdateUser : handleCreateUser}
+              className="bg-main-alt border border-line rounded-xl p-6 space-y-5"
+            >
+              <h3 className="text-base font-semibold text-ink-main">
+                {editingUser ? "Edit User" : "Add New User"}
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label
+                    htmlFor="userid"
+                    className="block text-sm font-medium text-ink-secondary mb-1.5"
+                  >
+                    Username
+                  </label>
+                  <input
+                    type="text"
+                    id="userid"
+                    name="userid"
+                    value={formData.userid}
+                    onChange={handleChange}
+                    required
+                    className={inputBase}
+                  />
                 </div>
 
-                <div className={styles.formActions}>
-                  <button type="submit" className={styles.button}>
-                    Apply Filters
-                  </button>
+                <div>
+                  <label
+                    htmlFor="password"
+                    className="block text-sm font-medium text-ink-secondary mb-1.5"
+                  >
+                    Password {editingUser && "(leave blank to keep current)"}
+                  </label>
+                  <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required={!editingUser}
+                    className={inputBase}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors"
+                >
+                  {editingUser ? "Update User" : "Add User"}
+                </button>
+
+                {editingUser && (
                   <button
                     type="button"
-                    onClick={resetFilters}
-                    className={`${styles.button} ${styles.cancelButton}`}
+                    onClick={cancelEditing}
+                    className="px-6 py-2.5 rounded-full bg-accent hover:bg-accent-2 text-ink-main border border-line-strong text-sm font-medium transition-colors"
                   >
-                    Reset Filters
+                    Cancel
                   </button>
-                </div>
-              </form>
-
-              <div className={styles.tableContainer}>
-                <h3>Submissions ({totalSubmissions} total)</h3>
-
-                {submissionsLoading && submissions.length === 0 ? (
-                  <p className={styles.loadingText}>Loading submissions...</p>
-                ) : submissions.length === 0 ? (
-                  <p className={styles.emptyText}>No submissions found</p>
-                ) : (
-                  <>
-                    <table className={styles.table}>
-                      <thead>
-                        <tr>
-                          <th>Name</th>
-                          <th>Business</th>
-                          <th>Email</th>
-                          <th>Phone</th>
-                          <th>Date</th>
-                          <th>Status</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {submissions.map((submission) => (
-                          <tr key={submission.id}>
-                            <td>{submission.name}</td>
-                            <td>{submission.business_name || "N/A"}</td>
-                            <td>{submission.email}</td>
-                            <td>{submission.phone}</td>
-                            <td>{formatDate(submission.submitted_at)}</td>
-                            <td>
-                              <span
-                                className={`${styles.statusBadge} ${
-                                  styles[submission.status]
-                                }`}
-                              >
-                                {submission.status.replace("_", " ")}
-                              </span>
-                            </td>
-                            <td>
-                              <div className={styles.actions}>
-                                <button
-                                  className={`${styles.actionButton} ${styles.viewButton}`}
-                                  onClick={() =>
-                                    viewSubmissionDetails(submission.id)
-                                  }
-                                >
-                                  View
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-
-                    <div className={styles.pagination}>
-                      <button
-                        onClick={() => handlePageChange(submissionPage - 1)}
-                        disabled={submissionPage === 1}
-                        className={styles.paginationButton}
-                      >
-                        Previous
-                      </button>
-
-                      <span className={styles.pageInfo}>
-                        Page {submissionPage} of{" "}
-                        {Math.ceil(totalSubmissions / submissionsPerPage)}
-                      </span>
-
-                      <button
-                        onClick={() => handlePageChange(submissionPage + 1)}
-                        disabled={
-                          submissionPage >=
-                          Math.ceil(totalSubmissions / submissionsPerPage)
-                        }
-                        className={styles.paginationButton}
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </>
                 )}
               </div>
-            </>
-          )}
-        </div>
-      )}
+            </form>
 
-      {showSubmissionDetails && currentSubmission && (
-        <div className={styles.modalOverlay}>
-          <div className={styles.modal}>
-            <div className={styles.modalHeader}>
-              <h2>Submission Details</h2>
-              <button
-                className={styles.closeButton}
-                onClick={() => setShowSubmissionDetails(false)}
-              >
-                &times;
-              </button>
-            </div>
-
-            <div className={styles.modalContent}>
-              <div className={styles.detailSection}>
-                <h3 className={styles.detailTitle}>Status</h3>
-                <div className={styles.statusActions}>
-                  <span
-                    className={`${styles.statusBadge} ${
-                      styles[currentSubmission.status]
-                    }`}
-                  >
-                    {currentSubmission.status.replace("_", " ")}
-                  </span>
-
-                  <div className={styles.statusControls}>
-                    <label htmlFor="changeStatus">Change Status:</label>
-                    <select
-                      id="changeStatus"
-                      onChange={(e) =>
-                        updateSubmissionStatus(
-                          currentSubmission.submission_id,
-                          e.target.value
-                        )
-                      }
-                      value={currentSubmission.status}
-                      className={styles.statusSelect}
-                    >
-                      <option value="pending">Pending</option>
-                      <option value="in_review">In Review</option>
-                      <option value="quoted">Quoted</option>
-                      <option value="accepted">Accepted</option>
-                      <option value="rejected">Rejected</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <div className={styles.detailSection}>
-                <h3 className={styles.detailTitle}>Basic Information</h3>
-                <div className={styles.detailGrid}>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Name:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.name}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Business:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.business_name || "N/A"}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Email:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.email}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Phone:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.phone}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Old Website:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.old_website ? (
-                        <a
-                          href={currentSubmission.old_website}
-                          target="_blank"
-                          rel="noopener noreferrer"
+            <div className="space-y-3">
+              <h3 className="text-base font-semibold text-ink-main">
+                Users List
+              </h3>
+              {loading ? (
+                <p className="text-sm text-ink-muted py-6 text-center">
+                  Loading users...
+                </p>
+              ) : users.length === 0 ? (
+                <p className="text-sm text-ink-muted py-6 text-center bg-main-alt rounded-xl border border-line">
+                  No users found.
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-line bg-main-alt">
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr className="bg-recessed border-b border-line">
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          ID
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Username
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {users.map((user) => (
+                        <tr
+                          key={user.id}
+                          className="hover:bg-accent-2/40 transition-colors"
                         >
-                          {currentSubmission.old_website}
-                        </a>
-                      ) : (
-                        "N/A"
-                      )}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Date Submitted:</span>
-                    <span className={styles.detailValue}>
-                      {formatDate(currentSubmission.submitted_at)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className={styles.detailSection}>
-                <h3 className={styles.detailTitle}>Website Needs</h3>
-                <div className={styles.detailGrid}>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Website Type:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.website_design_approach
-                        .charAt(0)
-                        .toUpperCase() +
-                        currentSubmission.website_design_approach.slice(1)}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Page Count:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.page_count}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Mobile First:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.mobile_first ? "Yes" : "No"}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>
-                      Convert Old Website:
-                    </span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.convert_old_website ? "Yes" : "No"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className={styles.fullWidthDetail}>
-                  <span className={styles.detailLabel}>Description:</span>
-                  <p className={styles.detailValue}>
-                    {currentSubmission.website_description}
-                  </p>
-                </div>
-              </div>
-
-              <div className={styles.detailSection}>
-                <h3 className={styles.detailTitle}>Technical Details</h3>
-                <div className={styles.detailGrid}>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>
-                      Frontend Technologies:
-                    </span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.frontend_technologies &&
-                      currentSubmission.frontend_technologies.length > 0
-                        ? currentSubmission.frontend_technologies.join(", ")
-                        : "N/A"}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Backend:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.backend}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Database:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.database_type}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Integrations:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.integrations &&
-                      currentSubmission.integrations.length > 0
-                        ? currentSubmission.integrations.join(", ")
-                        : "None"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className={styles.detailSection}>
-                <h3 className={styles.detailTitle}>Budget & Timeline</h3>
-                <div className={styles.detailGrid}>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Budget:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.budget}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Timeline:</span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.timeline}
-                    </span>
-                  </div>
-                  <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>
-                      Delivery Timeframe:
-                    </span>
-                    <span className={styles.detailValue}>
-                      {currentSubmission.delivery_timeframe}
-                    </span>
-                  </div>
-                </div>
-
-                {currentSubmission.additional_info && (
-                  <div className={styles.fullWidthDetail}>
-                    <span className={styles.detailLabel}>
-                      Additional Information:
-                    </span>
-                    <p className={styles.detailValue}>
-                      {currentSubmission.additional_info}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {currentSubmission.payment_gateway_enabled && (
-                <div className={styles.detailSection}>
-                  <h3 className={styles.detailTitle}>Payment Gateway</h3>
-                  <div className={styles.detailGrid}>
-                    <div className={styles.detailItem}>
-                      <span className={styles.detailLabel}>Enabled:</span>
-                      <span className={styles.detailValue}>Yes</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                      <span className={styles.detailLabel}>Gateway:</span>
-                      <span className={styles.detailValue}>
-                        {currentSubmission.payment_gateway_type ||
-                          "Not specified"}
-                      </span>
-                    </div>
-                  </div>
+                          <td className="px-4 py-3 text-ink-muted font-mono">
+                            {user.id}
+                          </td>
+                          <td className="px-4 py-3 text-ink-main font-medium">
+                            {user.userid}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                onClick={() => startEditing(user)}
+                                className="px-3.5 py-1 rounded-full bg-accent hover:bg-accent-2 text-ink-main border border-line-strong text-xs font-medium transition-colors"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                onClick={() => handleDeleteUser(user.id)}
+                                className="px-3.5 py-1 rounded-full bg-status-err-bg hover:bg-status-err text-status-err hover:text-white border border-status-err/30 text-xs font-medium transition-colors"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
+            </div>
+          </div>
+        )}
 
-              {currentSubmission.google_ads_enabled && (
-                <div className={styles.detailSection}>
-                  <h3 className={styles.detailTitle}>Google Ads</h3>
-                  <div className={styles.detailGrid}>
-                    <div className={styles.detailItem}>
-                      <span className={styles.detailLabel}>Budget:</span>
-                      <span className={styles.detailValue}>
-                        {currentSubmission.google_ads_budget || "Not specified"}
+        {activeTab === "proposals" && <ProposalsListView />}
+
+        {activeTab === "create-proposal" && (
+          <CreateProposalForm
+            onSuccess={(proposalId) => {
+              handleTabChange("proposals");
+            }}
+          />
+        )}
+
+        {activeTab === "submissions" && (
+          <div className="bg-accent border border-line rounded-2xl p-6 sm:p-8 shadow-soft space-y-6">
+            <h2 className="text-xl font-semibold text-ink-main pb-3 border-b border-line">
+              Estimate Submissions
+            </h2>
+
+            {!dbConfigured ? (
+              <div className="p-6 rounded-xl bg-loud-soft border border-loud-border space-y-3">
+                <h3 className="text-base font-semibold text-loud">
+                  Database Setup Required
+                </h3>
+                <p className="text-sm text-ink-secondary">
+                  The estimate submissions database tables don&apos;t appear to
+                  be set up correctly.
+                </p>
+                <p className="text-sm text-ink-secondary">
+                  Please run the database setup script to create the necessary
+                  tables:
+                </p>
+                <pre className="p-3.5 rounded-lg bg-recessed border border-line font-mono text-xs text-ink-main overflow-x-auto whitespace-pre-wrap break-all">
+                  mysql -u root -p -e &quot;source app/lib/db-schema.sql&quot;
+                </pre>
+                <p className="text-sm text-ink-secondary">
+                  Then run the admin views script:
+                </p>
+                <pre className="p-3.5 rounded-lg bg-recessed border border-line font-mono text-xs text-ink-main overflow-x-auto whitespace-pre-wrap break-all">
+                  mysql -u root -p -e &quot;source app/lib/admin-view.sql&quot;
+                </pre>
+                <button
+                  className="mt-2 px-6 py-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors"
+                  onClick={fetchSubmissions}
+                >
+                  Retry
+                </button>
+              </div>
+            ) : (
+              <>
+                {submissionsError && (
+                  <div className="px-4 py-3 rounded-xl bg-status-err-bg border border-status-err/40 text-status-err text-sm font-medium">
+                    {submissionsError}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={applyFilters}
+                  className="bg-main-alt border border-line rounded-xl p-6 space-y-5"
+                >
+                  <h3 className="text-base font-semibold text-ink-main">
+                    Filter Submissions
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                      <label
+                        htmlFor="startDate"
+                        className="block text-sm font-medium text-ink-secondary mb-1.5"
+                      >
+                        Start Date
+                      </label>
+                      <input
+                        type="date"
+                        id="startDate"
+                        name="startDate"
+                        value={submissionFilters.startDate}
+                        onChange={handleFilterChange}
+                        className={inputBase}
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="endDate"
+                        className="block text-sm font-medium text-ink-secondary mb-1.5"
+                      >
+                        End Date
+                      </label>
+                      <input
+                        type="date"
+                        id="endDate"
+                        name="endDate"
+                        value={submissionFilters.endDate}
+                        onChange={handleFilterChange}
+                        className={inputBase}
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="status"
+                        className="block text-sm font-medium text-ink-secondary mb-1.5"
+                      >
+                        Status
+                      </label>
+                      <select
+                        id="status"
+                        name="status"
+                        value={submissionFilters.status}
+                        onChange={handleFilterChange}
+                        className={inputBase}
+                      >
+                        <option value="">All Statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="in_review">In Review</option>
+                        <option value="quoted">Quoted</option>
+                        <option value="accepted">Accepted</option>
+                        <option value="rejected">Rejected</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="searchTerm"
+                        className="block text-sm font-medium text-ink-secondary mb-1.5"
+                      >
+                        Search (Name, Email, Business)
+                      </label>
+                      <input
+                        type="text"
+                        id="searchTerm"
+                        name="searchTerm"
+                        value={submissionFilters.searchTerm}
+                        onChange={handleFilterChange}
+                        placeholder="Search submissions..."
+                        className={inputBase}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      type="submit"
+                      className="px-6 py-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors"
+                    >
+                      Apply Filters
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className="px-6 py-2.5 rounded-full bg-accent hover:bg-accent-2 text-ink-main border border-line-strong text-sm font-medium transition-colors"
+                    >
+                      Reset Filters
+                    </button>
+                  </div>
+                </form>
+
+                <div className="space-y-4">
+                  <h3 className="text-base font-semibold text-ink-main">
+                    Submissions ({totalSubmissions} total)
+                  </h3>
+
+                  {submissionsLoading && submissions.length === 0 ? (
+                    <p className="text-sm text-ink-muted py-10 text-center bg-main-alt rounded-xl border border-line">
+                      Loading submissions...
+                    </p>
+                  ) : submissions.length === 0 ? (
+                    <p className="text-sm text-ink-muted py-10 text-center bg-main-alt rounded-xl border border-line">
+                      No submissions found
+                    </p>
+                  ) : (
+                    <>
+                      <div className="overflow-x-auto rounded-xl border border-line bg-main-alt">
+                        <table className="w-full border-collapse text-sm">
+                          <thead>
+                            <tr className="bg-recessed border-b border-line">
+                              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                                Name
+                              </th>
+                              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                                Business
+                              </th>
+                              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                                Email
+                              </th>
+                              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                                Phone
+                              </th>
+                              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                                Date
+                              </th>
+                              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                                Status
+                              </th>
+                              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted whitespace-nowrap">
+                                Actions
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-line">
+                            {submissions.map((submission) => (
+                              <tr
+                                key={submission.id}
+                                className="hover:bg-accent-2/40 transition-colors"
+                              >
+                                <td className="px-4 py-3 font-medium text-ink-main whitespace-nowrap">
+                                  {submission.name}
+                                </td>
+                                <td className="px-4 py-3 text-ink-secondary whitespace-nowrap">
+                                  {submission.business_name || "N/A"}
+                                </td>
+                                <td className="px-4 py-3 text-ink-secondary whitespace-nowrap">
+                                  {submission.email}
+                                </td>
+                                <td className="px-4 py-3 text-ink-secondary whitespace-nowrap">
+                                  {submission.phone}
+                                </td>
+                                <td className="px-4 py-3 text-ink-muted whitespace-nowrap">
+                                  {formatDate(submission.submitted_at)}
+                                </td>
+                                <td className="px-4 py-3 whitespace-nowrap">
+                                  <span
+                                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getSubmissionStatusClasses(
+                                      submission.status
+                                    )}`}
+                                  >
+                                    {submission.status.replace("_", " ")}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3 whitespace-nowrap">
+                                  <button
+                                    className="px-3.5 py-1 rounded-full bg-loud-soft hover:bg-loud text-loud hover:text-loud-ink border border-loud-border text-xs font-medium transition-colors"
+                                    onClick={() =>
+                                      viewSubmissionDetails(submission.id)
+                                    }
+                                  >
+                                    View
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div className="flex items-center justify-center gap-4 pt-2">
+                        <button
+                          onClick={() => handlePageChange(submissionPage - 1)}
+                          disabled={submissionPage === 1}
+                          className="px-4 py-2 rounded-full bg-main-alt hover:bg-accent-2 text-ink-main border border-line-strong text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Previous
+                        </button>
+
+                        <span className="text-sm text-ink-muted">
+                          Page {submissionPage} of{" "}
+                          {Math.ceil(totalSubmissions / submissionsPerPage)}
+                        </span>
+
+                        <button
+                          onClick={() => handlePageChange(submissionPage + 1)}
+                          disabled={
+                            submissionPage >=
+                            Math.ceil(totalSubmissions / submissionsPerPage)
+                          }
+                          className="px-4 py-2 rounded-full bg-main-alt hover:bg-accent-2 text-ink-main border border-line-strong text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {showSubmissionDetails && currentSubmission && (
+          <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
+            <div className="w-full max-w-4xl max-h-[90vh] bg-accent border border-line rounded-2xl shadow-elev flex flex-col overflow-hidden">
+              <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-line bg-main-alt">
+                <h2 className="text-lg font-semibold text-ink-main">
+                  Submission Details
+                </h2>
+                <button
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-2xl leading-none text-ink-muted hover:text-ink-main hover:bg-accent-2 transition-colors"
+                  onClick={() => setShowSubmissionDetails(false)}
+                >
+                  &times;
+                </button>
+              </div>
+
+              <div className="p-6 overflow-y-auto flex-1 space-y-6">
+                <div className="pb-6 border-b border-line">
+                  <h3 className="text-base font-semibold text-ink-main mb-3">
+                    Status
+                  </h3>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <span
+                      className={`self-start inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold capitalize ${getSubmissionStatusClasses(
+                        currentSubmission.status
+                      )}`}
+                    >
+                      {currentSubmission.status.replace("_", " ")}
+                    </span>
+
+                    <div className="flex items-center gap-2 text-sm">
+                      <label
+                        htmlFor="changeStatus"
+                        className="text-ink-secondary font-medium"
+                      >
+                        Change Status:
+                      </label>
+                      <select
+                        id="changeStatus"
+                        onChange={(e) =>
+                          updateSubmissionStatus(
+                            currentSubmission.submission_id,
+                            e.target.value
+                          )
+                        }
+                        value={currentSubmission.status}
+                        className="px-3 py-1.5 rounded-lg bg-recessed border border-line-strong text-ink-main text-sm focus:outline-none focus:border-loud"
+                      >
+                        <option value="pending">Pending</option>
+                        <option value="in_review">In Review</option>
+                        <option value="quoted">Quoted</option>
+                        <option value="accepted">Accepted</option>
+                        <option value="rejected">Rejected</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pb-6 border-b border-line">
+                  <h3 className="text-base font-semibold text-ink-main mb-4">
+                    Basic Information
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Name:
+                      </span>
+                      <span className="text-sm text-ink-main break-words">
+                        {currentSubmission.name}
                       </span>
                     </div>
-                    <div className={styles.detailItem}>
-                      <span className={styles.detailLabel}>Campaign Type:</span>
-                      <span className={styles.detailValue}>
-                        {currentSubmission.google_ads_campaign_type ||
-                          "Not specified"}
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Business:
+                      </span>
+                      <span className="text-sm text-ink-main break-words">
+                        {currentSubmission.business_name || "N/A"}
                       </span>
                     </div>
-                    <div className={styles.detailItem}>
-                      <span className={styles.detailLabel}>Location:</span>
-                      <span className={styles.detailValue}>
-                        {currentSubmission.google_ads_location ||
-                          "Not specified"}
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Email:
+                      </span>
+                      <span className="text-sm text-ink-main break-words">
+                        {currentSubmission.email}
                       </span>
                     </div>
-                    <div className={styles.detailItem}>
-                      <span className={styles.detailLabel}>
-                        Has Existing Account:
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Phone:
                       </span>
-                      <span className={styles.detailValue}>
-                        {currentSubmission.google_ads_has_account
-                          ? "Yes"
-                          : "No"}
+                      <span className="text-sm text-ink-main break-words">
+                        {currentSubmission.phone}
                       </span>
                     </div>
-                    <div className={styles.detailItem}>
-                      <span className={styles.detailLabel}>
-                        Needs Management:
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Old Website:
                       </span>
-                      <span className={styles.detailValue}>
-                        {currentSubmission.google_ads_need_management
-                          ? "Yes"
-                          : "No"}
+                      <span className="text-sm text-ink-main break-words">
+                        {currentSubmission.old_website ? (
+                          <a
+                            href={currentSubmission.old_website}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-loud hover:underline"
+                          >
+                            {currentSubmission.old_website}
+                          </a>
+                        ) : (
+                          "N/A"
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Date Submitted:
+                      </span>
+                      <span className="text-sm text-ink-main">
+                        {formatDate(currentSubmission.submitted_at)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pb-6 border-b border-line">
+                  <h3 className="text-base font-semibold text-ink-main mb-4">
+                    Website Needs
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Website Type:
+                      </span>
+                      <span className="text-sm text-ink-main">
+                        {currentSubmission.website_design_approach
+                          .charAt(0)
+                          .toUpperCase() +
+                          currentSubmission.website_design_approach.slice(1)}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Page Count:
+                      </span>
+                      <span className="text-sm text-ink-main">
+                        {currentSubmission.page_count}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Mobile First:
+                      </span>
+                      <span className="text-sm text-ink-main">
+                        {currentSubmission.mobile_first ? "Yes" : "No"}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Convert Old Website:
+                      </span>
+                      <span className="text-sm text-ink-main">
+                        {currentSubmission.convert_old_website ? "Yes" : "No"}
                       </span>
                     </div>
                   </div>
 
-                  {currentSubmission.google_ads_keywords && (
-                    <div className={styles.fullWidthDetail}>
-                      <span className={styles.detailLabel}>Keywords:</span>
-                      <p className={styles.detailValue}>
-                        {currentSubmission.google_ads_keywords}
+                  <div className="mt-4">
+                    <span className="text-xs font-medium text-ink-muted block mb-1.5">
+                      Description:
+                    </span>
+                    <p className="text-sm text-ink-secondary pl-3.5 border-l-2 border-loud-border whitespace-pre-line break-words">
+                      {currentSubmission.website_description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pb-6 border-b border-line">
+                  <h3 className="text-base font-semibold text-ink-main mb-4">
+                    Technical Details
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Frontend Technologies:
+                      </span>
+                      <span className="text-sm text-ink-main break-words">
+                        {currentSubmission.frontend_technologies &&
+                        currentSubmission.frontend_technologies.length > 0
+                          ? currentSubmission.frontend_technologies.join(", ")
+                          : "N/A"}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Backend:
+                      </span>
+                      <span className="text-sm text-ink-main">
+                        {currentSubmission.backend}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Database:
+                      </span>
+                      <span className="text-sm text-ink-main">
+                        {currentSubmission.database_type}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Integrations:
+                      </span>
+                      <span className="text-sm text-ink-main break-words">
+                        {currentSubmission.integrations &&
+                        currentSubmission.integrations.length > 0
+                          ? currentSubmission.integrations.join(", ")
+                          : "None"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  className={
+                    currentSubmission.payment_gateway_enabled ||
+                    currentSubmission.google_ads_enabled
+                      ? "pb-6 border-b border-line"
+                      : ""
+                  }
+                >
+                  <h3 className="text-base font-semibold text-ink-main mb-4">
+                    Budget &amp; Timeline
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Budget:
+                      </span>
+                      <span className="text-sm text-ink-main">
+                        {currentSubmission.budget}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Timeline:
+                      </span>
+                      <span className="text-sm text-ink-main">
+                        {currentSubmission.timeline}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Delivery Timeframe:
+                      </span>
+                      <span className="text-sm text-ink-main">
+                        {currentSubmission.delivery_timeframe}
+                      </span>
+                    </div>
+                  </div>
+
+                  {currentSubmission.additional_info && (
+                    <div className="mt-4">
+                      <span className="text-xs font-medium text-ink-muted block mb-1.5">
+                        Additional Information:
+                      </span>
+                      <p className="text-sm text-ink-secondary pl-3.5 border-l-2 border-loud-border whitespace-pre-line break-words">
+                        {currentSubmission.additional_info}
                       </p>
                     </div>
                   )}
                 </div>
-              )}
-            </div>
 
-            <div className={styles.modalFooter}>
-              <button
-                className={styles.button}
-                onClick={() => setShowSubmissionDetails(false)}
-              >
-                Close
-              </button>
+                {currentSubmission.payment_gateway_enabled && (
+                  <div
+                    className={
+                      currentSubmission.google_ads_enabled
+                        ? "pb-6 border-b border-line"
+                        : ""
+                    }
+                  >
+                    <h3 className="text-base font-semibold text-ink-main mb-4">
+                      Payment Gateway
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-medium text-ink-muted">
+                          Enabled:
+                        </span>
+                        <span className="text-sm text-ink-main">Yes</span>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-medium text-ink-muted">
+                          Gateway:
+                        </span>
+                        <span className="text-sm text-ink-main">
+                          {currentSubmission.payment_gateway_type ||
+                            "Not specified"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {currentSubmission.google_ads_enabled && (
+                  <div>
+                    <h3 className="text-base font-semibold text-ink-main mb-4">
+                      Google Ads
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-medium text-ink-muted">
+                          Budget:
+                        </span>
+                        <span className="text-sm text-ink-main">
+                          {currentSubmission.google_ads_budget ||
+                            "Not specified"}
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-medium text-ink-muted">
+                          Campaign Type:
+                        </span>
+                        <span className="text-sm text-ink-main">
+                          {currentSubmission.google_ads_campaign_type ||
+                            "Not specified"}
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-medium text-ink-muted">
+                          Location:
+                        </span>
+                        <span className="text-sm text-ink-main">
+                          {currentSubmission.google_ads_location ||
+                            "Not specified"}
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-medium text-ink-muted">
+                          Has Existing Account:
+                        </span>
+                        <span className="text-sm text-ink-main">
+                          {currentSubmission.google_ads_has_account
+                            ? "Yes"
+                            : "No"}
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-medium text-ink-muted">
+                          Needs Management:
+                        </span>
+                        <span className="text-sm text-ink-main">
+                          {currentSubmission.google_ads_need_management
+                            ? "Yes"
+                            : "No"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {currentSubmission.google_ads_keywords && (
+                      <div className="mt-4">
+                        <span className="text-xs font-medium text-ink-muted block mb-1.5">
+                          Keywords:
+                        </span>
+                        <p className="text-sm text-ink-secondary pl-3.5 border-l-2 border-loud-border whitespace-pre-line break-words">
+                          {currentSubmission.google_ads_keywords}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end px-6 py-4 border-t border-line bg-main-alt">
+                <button
+                  className="px-6 py-2 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors"
+                  onClick={() => setShowSubmissionDetails(false)}
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Query Runner Tab */}
-      {activeTab === "query-runner" && <QueryRunner />}
+        {activeTab === "query-runner" && <QueryRunner />}
+      </div>
     </div>
   );
 }
@@ -999,7 +1187,7 @@ export default function AdminDashboard() {
   return (
     <Suspense
       fallback={
-        <div style={{ padding: "2rem", textAlign: "center" }}>
+        <div className="min-h-screen bg-main text-ink-muted flex items-center justify-center p-8 text-sm">
           Loading dashboard...
         </div>
       }

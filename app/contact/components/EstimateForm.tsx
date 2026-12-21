@@ -1,13 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import styles from './EstimateForm.module.css';
 import BasicInfo from './form-stages/BasicInfo';
 import ProjectDetails from './form-stages/ProjectDetails';
 import BudgetTimeline from './form-stages/BudgetTimeline';
 import ReviewForm from './form-stages/ReviewForm';
 
-// Define initial form data
 const INITIAL_FORM_DATA = {
   name: '',
   email: '',
@@ -20,7 +18,6 @@ const INITIAL_FORM_DATA = {
   additionalInfo: ''
 };
 
-// Define form stages
 const FormStage = {
   BASIC_INFO: 0,
   PROJECT_DETAILS: 1,
@@ -34,20 +31,17 @@ export default function EstimateForm() {
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Function to update fields in the form data
-  const updateFields = (fields) => {
+  const updateFields = (fields: any) => {
     setFormData(prev => ({ ...prev, ...fields }));
   };
 
-  // Function to handle form submission
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (currentStage === FormStage.REVIEW) {
       setIsSubmitting(true);
-      
+
       try {
-        // Submit form data to your API route
         const response = await fetch('/api/submit-estimate', {
           method: 'POST',
           headers: {
@@ -55,11 +49,10 @@ export default function EstimateForm() {
           },
           body: JSON.stringify(formData),
         });
-        
+
         if (response.ok) {
           setCurrentStage(FormStage.THANK_YOU);
         } else {
-          // Handle error
           console.error('Form submission failed');
         }
       } catch (error) {
@@ -68,17 +61,14 @@ export default function EstimateForm() {
         setIsSubmitting(false);
       }
     } else {
-      // Move to next stage
       setCurrentStage(prev => prev + 1);
     }
   };
 
-  // Function to go back to previous stage
   const handleBack = () => {
     setCurrentStage(prev => prev - 1);
   };
 
-  // Function to validate the current stage
   const canProceed = () => {
     switch (currentStage) {
       case FormStage.BASIC_INFO:
@@ -92,13 +82,6 @@ export default function EstimateForm() {
     }
   };
 
-  // Get the progress percentage
-  const getProgress = () => {
-    const totalStages = Object.keys(FormStage).length / 2; // Half because we have both keys and values
-    return ((currentStage) / totalStages) * 100;
-  };
-
-  // Render form stage content
   const renderStageContent = () => {
     switch (currentStage) {
       case FormStage.BASIC_INFO:
@@ -111,10 +94,14 @@ export default function EstimateForm() {
         return <ReviewForm formData={formData} />;
       case FormStage.THANK_YOU:
         return (
-          <div className={styles.formSubmitMessage}>
-            <div className={styles.successIcon}>✓</div>
-            <h2>Thank You!</h2>
-            <p>Your estimate request has been submitted. We'll be in touch with you shortly.</p>
+          <div className="rounded-2xl bg-recessed border border-line p-10 text-center">
+            <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-loud-soft border border-loud-border text-2xl font-bold text-status-ok">
+              ✓
+            </div>
+            <h2 className="font-display text-2xl font-bold text-ink-main mb-2">Thank You!</h2>
+            <p className="text-sm text-ink-secondary">
+              Your estimate request has been submitted. We&apos;ll be in touch with you shortly.
+            </p>
           </div>
         );
       default:
@@ -122,7 +109,6 @@ export default function EstimateForm() {
     }
   };
 
-  // Render the progress indicator
   const renderProgressSteps = () => {
     const steps = [
       { id: FormStage.BASIC_INFO, label: 'Basic Info' },
@@ -132,56 +118,66 @@ export default function EstimateForm() {
     ];
 
     return (
-      <div className={styles.progressIndicator}>
-        {steps.map(step => (
-          <div key={step.id} className={styles.progressStep}>
-            <div 
-              className={`${styles.stepCircle} ${
-                currentStage === step.id 
-                  ? styles.stepCircleActive 
-                  : currentStage > step.id 
-                    ? styles.stepCircleCompleted 
-                    : ''
-              }`}
-            >
-              {currentStage > step.id ? '✓' : step.id + 1}
+      <div className="mb-8 flex items-start justify-between gap-2 overflow-x-auto pb-2">
+        {steps.map(step => {
+          const isActive = currentStage === step.id;
+          const isCompleted = currentStage > step.id;
+          return (
+            <div key={step.id} className="flex flex-1 min-w-[76px] flex-col items-center text-center gap-2">
+              <div
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold border transition-colors ${
+                  isCompleted
+                    ? 'bg-status-ok border-status-ok text-white'
+                    : isActive
+                      ? 'bg-loud border-loud text-loud-ink'
+                      : 'bg-recessed border-line-strong text-ink-muted'
+                }`}
+              >
+                {isCompleted ? '✓' : step.id + 1}
+              </div>
+              <span
+                className={`text-xs font-medium leading-tight ${
+                  isActive
+                    ? 'text-loud'
+                    : isCompleted
+                      ? 'text-ink-main'
+                      : 'text-ink-muted'
+                }`}
+              >
+                {step.label}
+              </span>
             </div>
-            <span 
-              className={`${styles.stepText} ${
-                currentStage === step.id ? styles.stepTextActive : ''
-              }`}
-            >
-              {step.label}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
     );
   };
 
   return (
-    <div className={styles.formContainer}>
+    <div className="w-full">
       {currentStage !== FormStage.THANK_YOU && renderProgressSteps()}
-      
+
       <form onSubmit={handleSubmit}>
         {renderStageContent()}
-        
+
         {currentStage !== FormStage.THANK_YOU && (
-          <div className={styles.navigationButtons}>
-            {currentStage > 0 && (
-              <button 
+          <div className="mt-8 pt-6 border-t border-line flex items-center justify-between gap-4">
+            {currentStage > 0 ? (
+              <button
                 type="button"
                 onClick={handleBack}
-                className={`${styles.button} ${styles.secondaryButton}`}
+                className="rounded-full border border-line-strong bg-recessed px-6 py-2.5 text-sm font-semibold text-ink-main transition-colors hover:border-loud hover:text-loud disabled:opacity-50"
                 disabled={isSubmitting}
               >
                 Back
               </button>
+            ) : (
+              <div />
             )}
-            
+
             <button
               type="submit"
-              className={`${styles.button} ${styles.primaryButton}`}
+              className="rounded-full bg-loud px-7 py-2.5 text-sm font-semibold text-loud-ink transition-colors hover:bg-loud-hover disabled:opacity-50 disabled:pointer-events-none"
               disabled={!canProceed() || isSubmitting}
             >
               {currentStage === FormStage.REVIEW ? 'Submit' : 'Next'}
@@ -191,4 +187,4 @@ export default function EstimateForm() {
       </form>
     </div>
   );
-} 
+}

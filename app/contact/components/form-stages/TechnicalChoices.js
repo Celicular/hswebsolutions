@@ -1,6 +1,5 @@
 'use client';
 import { useState } from 'react';
-import styles from '../EstimateForm.module.css';
 
 export default function TechnicalChoices({ formData, updateFields }) {
   const [errors, setErrors] = useState({
@@ -12,31 +11,31 @@ export default function TechnicalChoices({ formData, updateFields }) {
 
   const handleBlur = (field) => {
     const newErrors = { ...errors };
-    
+
     if (field === 'frontendStack' && (!formData.frontendStack || formData.frontendStack.length === 0)) {
       newErrors.frontendStack = 'Please select at least one frontend technology';
     } else if (field === 'frontendStack') {
       newErrors.frontendStack = '';
     }
-    
+
     if (field === 'backend' && !formData.backend) {
       newErrors.backend = 'Backend technology is required';
     } else if (field === 'backend') {
       newErrors.backend = '';
     }
-    
+
     if (field === 'database' && !formData.database) {
       newErrors.database = 'Database selection is required';
     } else if (field === 'database') {
       newErrors.database = '';
     }
-    
+
     if (field === 'deliveryTimeframe' && !formData.deliveryTimeframe) {
       newErrors.deliveryTimeframe = 'Delivery timeframe is required';
     } else if (field === 'deliveryTimeframe') {
       newErrors.deliveryTimeframe = '';
     }
-    
+
     setErrors(newErrors);
   };
 
@@ -92,7 +91,7 @@ export default function TechnicalChoices({ formData, updateFields }) {
 
   const handleFrontendChange = (value) => {
     const updatedStack = formData.frontendStack || [];
-    
+
     if (updatedStack.includes(value)) {
       updateFields({ frontendStack: updatedStack.filter(item => item !== value) });
     } else {
@@ -102,7 +101,7 @@ export default function TechnicalChoices({ formData, updateFields }) {
 
   const handleIntegrationsChange = (value) => {
     const updatedIntegrations = formData.integrations || [];
-    
+
     if (updatedIntegrations.includes(value)) {
       updateFields({ integrations: updatedIntegrations.filter(item => item !== value) });
     } else {
@@ -111,51 +110,67 @@ export default function TechnicalChoices({ formData, updateFields }) {
   };
 
   const toggleGoogleAds = (value) => {
-    updateFields({ 
-      googleAds: { 
+    updateFields({
+      googleAds: {
         ...formData.googleAds,
-        runAds: value 
-      } 
+        runAds: value
+      }
     });
   };
 
+  const fieldClass =
+    'w-full rounded-xl bg-recessed border border-line-strong px-4 py-3 text-sm text-ink-main placeholder:text-ink-muted outline-none transition-colors focus:border-loud';
+  const labelClass = 'block text-sm font-medium text-ink-main mb-2';
+  const checkItemClass =
+    'flex items-center gap-2.5 rounded-xl bg-recessed border border-line px-3.5 py-2.5 text-sm text-ink-main transition-colors hover:border-loud-border';
+
   return (
-    <div className={styles.formStage}>
-      <h2 className={styles.stageTitle}>Technical Choices & Extras</h2>
-      
-      <div className={styles.formGroup}>
-        <label className={styles.label}>
-          Frontend Stack <span className={styles.required}>*</span>
-          <span className={styles.infoIcon} title="The technologies used for the user interface of your website">ⓘ</span>
+    <div className="space-y-6">
+      <h2 className="font-display text-2xl font-bold text-ink-main">Technical Choices &amp; Extras</h2>
+
+      <div>
+        <label className={labelClass}>
+          Frontend Stack <span className="text-status-err">*</span>
+          <span
+            className="ml-1.5 inline-block cursor-help text-ink-muted hover:text-loud transition-colors"
+            title="The technologies used for the user interface of your website"
+          >
+            ⓘ
+          </span>
         </label>
-        <div className={styles.checkboxGrid}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {frontendOptions.map(option => (
-            <div key={option.value} className={styles.checkboxContainer}>
+            <div key={option.value} className={checkItemClass}>
               <input
                 type="checkbox"
                 id={`frontend-${option.value}`}
                 checked={formData.frontendStack?.includes(option.value) || false}
                 onChange={() => handleFrontendChange(option.value)}
-                className={styles.checkbox}
+                className="h-4 w-4 accent-loud cursor-pointer"
                 onBlur={() => handleBlur('frontendStack')}
               />
-              <label htmlFor={`frontend-${option.value}`} className={styles.checkboxLabel}>
+              <label htmlFor={`frontend-${option.value}`} className="cursor-pointer select-none flex-1">
                 {option.label}
               </label>
             </div>
           ))}
         </div>
-        {errors.frontendStack && <div className={styles.errorMessage}>{errors.frontendStack}</div>}
+        {errors.frontendStack && <div className="mt-1.5 text-xs text-status-err">{errors.frontendStack}</div>}
       </div>
 
-      <div className={styles.formGroup}>
-        <label htmlFor="backend" className={styles.label}>
-          Backend Technology <span className={styles.required}>*</span>
-          <span className={styles.infoIcon} title="The server-side technology that powers your website">ⓘ</span>
+      <div>
+        <label htmlFor="backend" className={labelClass}>
+          Backend Technology <span className="text-status-err">*</span>
+          <span
+            className="ml-1.5 inline-block cursor-help text-ink-muted hover:text-loud transition-colors"
+            title="The server-side technology that powers your website"
+          >
+            ⓘ
+          </span>
         </label>
         <select
           id="backend"
-          className={`${styles.select} ${errors.backend ? styles.inputError : ''}`}
+          className={`${fieldClass} ${errors.backend ? 'border-status-err' : ''}`}
           value={formData.backend || ''}
           onChange={(e) => updateFields({ backend: e.target.value })}
           onBlur={() => handleBlur('backend')}
@@ -167,17 +182,22 @@ export default function TechnicalChoices({ formData, updateFields }) {
             </option>
           ))}
         </select>
-        {errors.backend && <div className={styles.errorMessage}>{errors.backend}</div>}
+        {errors.backend && <div className="mt-1.5 text-xs text-status-err">{errors.backend}</div>}
       </div>
 
-      <div className={styles.formGroup}>
-        <label htmlFor="database" className={styles.label}>
-          Database <span className={styles.required}>*</span>
-          <span className={styles.infoIcon} title="The database system to store your website's data">ⓘ</span>
+      <div>
+        <label htmlFor="database" className={labelClass}>
+          Database <span className="text-status-err">*</span>
+          <span
+            className="ml-1.5 inline-block cursor-help text-ink-muted hover:text-loud transition-colors"
+            title="The database system to store your website's data"
+          >
+            ⓘ
+          </span>
         </label>
         <select
           id="database"
-          className={`${styles.select} ${errors.database ? styles.inputError : ''}`}
+          className={`${fieldClass} ${errors.database ? 'border-status-err' : ''}`}
           value={formData.database || ''}
           onChange={(e) => updateFields({ database: e.target.value })}
           onBlur={() => handleBlur('database')}
@@ -189,24 +209,22 @@ export default function TechnicalChoices({ formData, updateFields }) {
             </option>
           ))}
         </select>
-        {errors.database && <div className={styles.errorMessage}>{errors.database}</div>}
+        {errors.database && <div className="mt-1.5 text-xs text-status-err">{errors.database}</div>}
       </div>
 
-      <div className={styles.formGroup}>
-        <label className={styles.label}>
-          Integrations (Optional)
-        </label>
-        <div className={styles.checkboxGrid}>
+      <div>
+        <label className={labelClass}>Integrations (Optional)</label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {integrationOptions.map(option => (
-            <div key={option.value} className={styles.checkboxContainer}>
+            <div key={option.value} className={checkItemClass}>
               <input
                 type="checkbox"
                 id={`integration-${option.value}`}
                 checked={formData.integrations?.includes(option.value) || false}
                 onChange={() => handleIntegrationsChange(option.value)}
-                className={styles.checkbox}
+                className="h-4 w-4 accent-loud cursor-pointer"
               />
-              <label htmlFor={`integration-${option.value}`} className={styles.checkboxLabel}>
+              <label htmlFor={`integration-${option.value}`} className="cursor-pointer select-none flex-1">
                 {option.label}
               </label>
             </div>
@@ -214,39 +232,37 @@ export default function TechnicalChoices({ formData, updateFields }) {
         </div>
       </div>
 
-      <div className={styles.formGroup}>
-        <label className={styles.label}>
-          Payment Gateway
-        </label>
-        <div className={styles.checkboxContainer}>
+      <div>
+        <label className={labelClass}>Payment Gateway</label>
+        <div className={checkItemClass}>
           <input
             type="checkbox"
             id="paymentGatewayEnabled"
             checked={formData.paymentGateway?.enabled || false}
-            onChange={(e) => updateFields({ 
-              paymentGateway: { 
+            onChange={(e) => updateFields({
+              paymentGateway: {
                 ...formData.paymentGateway,
-                enabled: e.target.checked 
-              } 
+                enabled: e.target.checked
+              }
             })}
-            className={styles.checkbox}
+            className="h-4 w-4 accent-loud cursor-pointer"
           />
-          <label htmlFor="paymentGatewayEnabled" className={styles.checkboxLabel}>
+          <label htmlFor="paymentGatewayEnabled" className="cursor-pointer select-none flex-1">
             Include Payment Gateway
           </label>
         </div>
-        
+
         {formData.paymentGateway?.enabled && (
-          <div className={styles.conditionalField}>
+          <div className="mt-3 pl-4 border-l-2 border-loud-border">
             <select
               id="paymentGatewayType"
-              className={styles.select}
+              className={fieldClass}
               value={formData.paymentGateway?.gateway || ''}
-              onChange={(e) => updateFields({ 
-                paymentGateway: { 
+              onChange={(e) => updateFields({
+                paymentGateway: {
                   ...formData.paymentGateway,
                   gateway: e.target.value
-                } 
+                }
               })}
             >
               {paymentGateways.map(option => (
@@ -259,54 +275,50 @@ export default function TechnicalChoices({ formData, updateFields }) {
         )}
       </div>
 
-      <div className={styles.formGroup}>
-        <label className={styles.label}>
-          Google Ads Preferences
-        </label>
-        <div className={styles.radioGroup}>
-          <div className={styles.radioContainer}>
+      <div>
+        <label className={labelClass}>Google Ads Preferences</label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className={checkItemClass}>
             <input
               type="radio"
               id="adsYes"
               name="runAds"
               checked={formData.googleAds?.runAds === true}
               onChange={() => toggleGoogleAds(true)}
-              className={styles.radio}
+              className="h-4 w-4 accent-loud cursor-pointer"
             />
-            <label htmlFor="adsYes" className={styles.radioLabel}>
+            <label htmlFor="adsYes" className="cursor-pointer select-none flex-1">
               Yes, I want to run Google Ads
             </label>
           </div>
-          <div className={styles.radioContainer}>
+          <div className={checkItemClass}>
             <input
               type="radio"
               id="adsNo"
               name="runAds"
               checked={formData.googleAds?.runAds === false}
               onChange={() => toggleGoogleAds(false)}
-              className={styles.radio}
+              className="h-4 w-4 accent-loud cursor-pointer"
             />
-            <label htmlFor="adsNo" className={styles.radioLabel}>
-              No, I don't want to run ads right now
+            <label htmlFor="adsNo" className="cursor-pointer select-none flex-1">
+              No, I don&apos;t want to run ads right now
             </label>
           </div>
         </div>
-        
+
         {formData.googleAds?.runAds && (
-          <div className={styles.conditionalFieldset}>
-            <div className={styles.formGroup}>
-              <label htmlFor="adsBudget" className={styles.label}>
-                Ads Budget
-              </label>
+          <div className="mt-4 rounded-xl bg-main-alt border border-line p-5 space-y-4">
+            <div>
+              <label htmlFor="adsBudget" className={labelClass}>Ads Budget</label>
               <select
                 id="adsBudget"
-                className={styles.select}
+                className={fieldClass}
                 value={formData.googleAds?.budget || ''}
-                onChange={(e) => updateFields({ 
-                  googleAds: { 
-                    ...formData.googleAds, 
-                    budget: e.target.value 
-                  } 
+                onChange={(e) => updateFields({
+                  googleAds: {
+                    ...formData.googleAds,
+                    budget: e.target.value
+                  }
                 })}
               >
                 <option value="">Select budget</option>
@@ -318,39 +330,35 @@ export default function TechnicalChoices({ formData, updateFields }) {
                 <option value="undecided">Undecided (need consultation)</option>
               </select>
             </div>
-            
-            <div className={styles.formGroup}>
-              <label htmlFor="adsKeywords" className={styles.label}>
-                Keywords (comma separated)
-              </label>
+
+            <div>
+              <label htmlFor="adsKeywords" className={labelClass}>Keywords (comma separated)</label>
               <input
                 type="text"
                 id="adsKeywords"
-                className={styles.input}
+                className={fieldClass}
                 value={formData.googleAds?.keywords || ''}
-                onChange={(e) => updateFields({ 
-                  googleAds: { 
-                    ...formData.googleAds, 
-                    keywords: e.target.value 
-                  } 
+                onChange={(e) => updateFields({
+                  googleAds: {
+                    ...formData.googleAds,
+                    keywords: e.target.value
+                  }
                 })}
                 placeholder="e.g., web design, development, e-commerce"
               />
             </div>
-            
-            <div className={styles.formGroup}>
-              <label htmlFor="adsCampaignType" className={styles.label}>
-                Campaign Type
-              </label>
+
+            <div>
+              <label htmlFor="adsCampaignType" className={labelClass}>Campaign Type</label>
               <select
                 id="adsCampaignType"
-                className={styles.select}
+                className={fieldClass}
                 value={formData.googleAds?.campaignType || ''}
-                onChange={(e) => updateFields({ 
-                  googleAds: { 
-                    ...formData.googleAds, 
-                    campaignType: e.target.value 
-                  } 
+                onChange={(e) => updateFields({
+                  googleAds: {
+                    ...formData.googleAds,
+                    campaignType: e.target.value
+                  }
                 })}
               >
                 <option value="">Select campaign type</option>
@@ -361,58 +369,56 @@ export default function TechnicalChoices({ formData, updateFields }) {
                 <option value="discovery">Discovery Ads</option>
               </select>
             </div>
-            
-            <div className={styles.formGroup}>
-              <label htmlFor="adsLocation" className={styles.label}>
-                Location Targeting
-              </label>
+
+            <div>
+              <label htmlFor="adsLocation" className={labelClass}>Location Targeting</label>
               <input
                 type="text"
                 id="adsLocation"
-                className={styles.input}
+                className={fieldClass}
                 value={formData.googleAds?.locationTargeting || ''}
-                onChange={(e) => updateFields({ 
-                  googleAds: { 
-                    ...formData.googleAds, 
-                    locationTargeting: e.target.value 
-                  } 
+                onChange={(e) => updateFields({
+                  googleAds: {
+                    ...formData.googleAds,
+                    locationTargeting: e.target.value
+                  }
                 })}
                 placeholder="e.g., New York, USA"
               />
             </div>
-            
-            <div className={styles.checkboxContainer}>
+
+            <div className={checkItemClass}>
               <input
                 type="checkbox"
                 id="adsAccount"
                 checked={formData.googleAds?.hasAccount || false}
-                onChange={(e) => updateFields({ 
-                  googleAds: { 
-                    ...formData.googleAds, 
-                    hasAccount: e.target.checked 
-                  } 
+                onChange={(e) => updateFields({
+                  googleAds: {
+                    ...formData.googleAds,
+                    hasAccount: e.target.checked
+                  }
                 })}
-                className={styles.checkbox}
+                className="h-4 w-4 accent-loud cursor-pointer"
               />
-              <label htmlFor="adsAccount" className={styles.checkboxLabel}>
+              <label htmlFor="adsAccount" className="cursor-pointer select-none flex-1">
                 I already have a Google Ads account
               </label>
             </div>
-            
-            <div className={styles.checkboxContainer}>
+
+            <div className={checkItemClass}>
               <input
                 type="checkbox"
                 id="adsManagement"
                 checked={formData.googleAds?.needManagement || false}
-                onChange={(e) => updateFields({ 
-                  googleAds: { 
-                    ...formData.googleAds, 
-                    needManagement: e.target.checked 
-                  } 
+                onChange={(e) => updateFields({
+                  googleAds: {
+                    ...formData.googleAds,
+                    needManagement: e.target.checked
+                  }
                 })}
-                className={styles.checkbox}
+                className="h-4 w-4 accent-loud cursor-pointer"
               />
-              <label htmlFor="adsManagement" className={styles.checkboxLabel}>
+              <label htmlFor="adsManagement" className="cursor-pointer select-none flex-1">
                 I need help with ad management
               </label>
             </div>
@@ -420,13 +426,13 @@ export default function TechnicalChoices({ formData, updateFields }) {
         )}
       </div>
 
-      <div className={styles.formGroup}>
-        <label htmlFor="deliveryTimeframe" className={styles.label}>
-          Delivery Timeframe <span className={styles.required}>*</span>
+      <div>
+        <label htmlFor="deliveryTimeframe" className={labelClass}>
+          Delivery Timeframe <span className="text-status-err">*</span>
         </label>
         <select
           id="deliveryTimeframe"
-          className={`${styles.select} ${errors.deliveryTimeframe ? styles.inputError : ''}`}
+          className={`${fieldClass} ${errors.deliveryTimeframe ? 'border-status-err' : ''}`}
           value={formData.deliveryTimeframe || ''}
           onChange={(e) => updateFields({ deliveryTimeframe: e.target.value })}
           onBlur={() => handleBlur('deliveryTimeframe')}
@@ -439,8 +445,8 @@ export default function TechnicalChoices({ formData, updateFields }) {
           <option value="6months+">6+ months</option>
           <option value="flexible">Flexible</option>
         </select>
-        {errors.deliveryTimeframe && <div className={styles.errorMessage}>{errors.deliveryTimeframe}</div>}
+        {errors.deliveryTimeframe && <div className="mt-1.5 text-xs text-status-err">{errors.deliveryTimeframe}</div>}
       </div>
     </div>
   );
-} 
+}

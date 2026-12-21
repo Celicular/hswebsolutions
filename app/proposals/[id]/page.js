@@ -1,11 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { use } from "react";
+import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
-import styles from "../ProposalViewer.module.css";
 import { formatCurrency, formatDate } from "../../lib/proposal-utils-client";
 
 export default function ProposalViewerPage({ params: paramsPromise }) {
@@ -51,7 +49,6 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
     }
   };
 
-  // Load Razorpay script
   useEffect(() => {
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
@@ -84,7 +81,6 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
         throw new Error(data.error || "Failed to generate invoice");
       }
 
-      // Show custom invoice modal
       setCurrentInvoice(data.invoice);
       setShowInvoiceModal(true);
     } catch (err) {
@@ -99,7 +95,6 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
     if (!currentInvoice) return;
 
     try {
-      // Dynamically import html2pdf
       const html2pdf = (await import("html2pdf.js")).default;
 
       const element = document.getElementById("invoice-content");
@@ -119,13 +114,11 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
   };
 
   const handleRazorpayPayment = async (amount, milestoneId = null) => {
-    // Prevent payment if already fully paid
     if (proposal.total_amount <= paidMilestonesTotalAmount && !milestoneId) {
       alert("This proposal is already fully paid");
       return;
     }
 
-    // Prevent milestone payment if milestone is already paid
     if (milestoneId) {
       const milestone = milestones.find((m) => m.id === milestoneId);
       if (milestone?.isPaid) {
@@ -137,7 +130,6 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
     try {
       setPaymentProcessing(true);
 
-      // Step 1: Create Razorpay order
       const orderResponse = await fetch("/api/payments/razorpay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -158,10 +150,9 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
       const orderData = await orderResponse.json();
       const orderId = orderData.order.id;
 
-      // Step 2: Open Razorpay payment gateway
       const options = {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        amount: Math.round(amount * 100), // Amount in paise
+        amount: Math.round(amount * 100),
         currency: "INR",
         name: "HS Web Solutions",
         description: `Payment for Proposal ${proposal.proposal_id}`,
@@ -172,7 +163,6 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
           contact: proposal.client_phone,
         },
         handler: async (response) => {
-          // Step 3: Verify payment on server
           try {
             const verifyResponse = await fetch("/api/payments/verify", {
               method: "POST",
@@ -191,7 +181,6 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
               throw new Error("Payment verification failed");
             }
 
-            // Refresh proposal data
             await fetchProposal();
             alert("Payment successful! Thank you.");
             setPaymentProcessing(false);
@@ -226,11 +215,11 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
 
   if (loading) {
     return (
-      <div className={styles.container}>
+      <div className="min-h-screen bg-main text-ink-main flex flex-col">
         <Navbar />
-        <div style={{ textAlign: "center", padding: "4rem 2rem" }}>
-          <div style={{ fontSize: "2rem", marginBottom: "1rem" }}>⏳</div>
-          <p>Loading proposal...</p>
+        <div className="flex-1 flex flex-col items-center justify-center px-6 py-24 text-center">
+          <div className="text-3xl mb-3">⏳</div>
+          <p className="text-sm text-ink-muted">Loading proposal...</p>
         </div>
         <Footer />
       </div>
@@ -239,26 +228,19 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
 
   if (error || !proposal) {
     return (
-      <div className={styles.container}>
+      <div className="min-h-screen bg-main text-ink-main flex flex-col">
         <Navbar />
-        <div style={{ padding: "4rem 2rem", textAlign: "center" }}>
-          <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>❌</div>
-          <h2>{error || "Proposal not found"}</h2>
-          <p style={{ color: "var(--secondary-text)", marginTop: "1rem" }}>
+        <div className="flex-1 flex flex-col items-center justify-center px-6 py-24 text-center">
+          <div className="text-5xl mb-4">❌</div>
+          <h2 className="text-2xl font-bold text-ink-main">
+            {error || "Proposal not found"}
+          </h2>
+          <p className="text-sm text-ink-muted mt-3 max-w-md">
             Please check the proposal ID and try again.
           </p>
           <button
             onClick={() => router.push("/")}
-            style={{
-              marginTop: "2rem",
-              padding: "0.8rem 2rem",
-              backgroundColor: "var(--primary)",
-              color: "white",
-              border: "none",
-              borderRadius: "8px",
-              cursor: "pointer",
-              fontSize: "1rem",
-            }}
+            className="mt-8 px-6 py-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors"
           >
             ← Back to Home
           </button>
@@ -272,13 +254,11 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
     ? proposal.milestones
     : [];
 
-  // Calculate total paid from actual payment records in database
   const payments = Array.isArray(proposal.payments) ? proposal.payments : [];
   const totalPaid = payments.reduce((sum, p) => {
     return p.status === "completed" ? sum + parseFloat(p.amount || 0) : sum;
   }, 0);
 
-  // Calculate amounts based on milestone payment status
   const paidMilestonesTotalAmount = milestones.reduce((sum, m) => {
     return m.isPaid ? sum + parseFloat(m.amount || 0) : sum;
   }, 0);
@@ -291,118 +271,147 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
     (paidMilestonesTotalAmount / proposal.total_amount) * 100
   );
 
+  const paymentStatusLabel = proposal.payment_status
+    ? proposal.payment_status.toUpperCase().replace("_", " ")
+    : "PENDING";
+
+  const isFullyPaid = proposal.payment_status === "fully_paid";
+
   return (
-    <div>
+    <div className="min-h-screen bg-main text-ink-main flex flex-col">
       <Navbar />
-      <main className={styles.container}>
-        {/* Header */}
-        <div className={styles.header}>
-          <button
-            className={styles.backButton}
-            onClick={() => router.push("/")}
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16 space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-line">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+            <button
+              onClick={() => router.push("/")}
+              className="self-start inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-main-alt hover:bg-accent-2 text-ink-secondary hover:text-ink-main border border-line-strong text-sm font-medium transition-colors"
+            >
+              ← Back
+            </button>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-ink-main font-mono">
+                {proposal.proposal_id}
+              </h1>
+              <p className="text-sm text-ink-muted mt-0.5">
+                {proposal.client_name}&apos;s Project
+              </p>
+            </div>
+          </div>
+          <div
+            className={`self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold tracking-wide border ${
+              isFullyPaid
+                ? "bg-status-ok/15 text-status-ok border-status-ok/30"
+                : "bg-loud-soft text-loud border-loud-border"
+            }`}
           >
-            ← Back
-          </button>
-          <div className={styles.headerTitle}>
-            <h1 className={styles.proposalTitle}>{proposal.proposal_id}</h1>
-            <p className={styles.proposalSubtitle}>
-              {proposal.client_name}'s Project
-            </p>
-          </div>
-          <div className={styles.statusIndicator}>
-            <span className={styles.statusIcon}>✓</span>
-            {proposal.payment_status
-              ? proposal.payment_status.toUpperCase().replace("_", " ")
-              : "PENDING"}
+            <span>✓</span>
+            {paymentStatusLabel}
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className={styles.tabsContainer}>
-          <div className={styles.tabsList}>
-            {["details", "pdf", "payment", "notes"].map((tab) => (
-              <button
-                key={tab}
-                className={`${styles.tab} ${
-                  activeTab === tab ? styles.active : ""
-                }`}
-                onClick={() => setActiveTab(tab)}
-              >
-                {tab === "details" && "📋 Details"}
-                {tab === "pdf" && "📄 PDF"}
-                {tab === "payment" && "💳 Payment"}
-                {tab === "notes" && "📝 Notes"}
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-main-alt border border-line overflow-x-auto no-print">
+          {["details", "pdf", "payment", "notes"].map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
+                activeTab === tab
+                  ? "bg-loud text-loud-ink font-semibold"
+                  : "text-ink-secondary hover:bg-accent-2 hover:text-ink-main"
+              }`}
+            >
+              {tab === "details" && "📋 Details"}
+              {tab === "pdf" && "📄 PDF"}
+              {tab === "payment" && "💳 Payment"}
+              {tab === "notes" && "📝 Notes"}
+            </button>
+          ))}
         </div>
 
-        {/* Tab Content */}
         {activeTab === "details" && (
-          <div className={styles.tabContent}>
-            <div className={styles.detailsGrid}>
-              {/* Client Info */}
-              <div className={styles.infoSection}>
-                <h3 className={styles.sectionTitle}>👤 Client Information</h3>
-                <div className={styles.infoItem}>
-                  <div className={styles.infoLabel}>Name</div>
-                  <div className={styles.infoValue}>{proposal.client_name}</div>
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-accent border border-line rounded-2xl p-6 shadow-soft space-y-4">
+                <h3 className="text-base font-semibold text-ink-main pb-3 border-b border-line">
+                  👤 Client Information
+                </h3>
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-loud mb-1">
+                    Name
+                  </div>
+                  <div className="text-sm text-ink-main">
+                    {proposal.client_name}
+                  </div>
                 </div>
-                <div className={styles.infoItem}>
-                  <div className={styles.infoLabel}>Email</div>
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-loud mb-1">
+                    Email
+                  </div>
                   <a
                     href={`mailto:${proposal.client_email}`}
-                    className={styles.infoLink}
+                    className="text-sm text-ink-secondary hover:text-loud hover:underline break-all transition-colors"
                   >
                     {proposal.client_email}
                   </a>
                 </div>
-                <div className={styles.infoItem}>
-                  <div className={styles.infoLabel}>Phone</div>
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-loud mb-1">
+                    Phone
+                  </div>
                   <a
                     href={`tel:${proposal.client_phone}`}
-                    className={styles.infoLink}
+                    className="text-sm text-ink-secondary hover:text-loud hover:underline transition-colors"
                   >
                     {proposal.client_phone}
                   </a>
                 </div>
               </div>
 
-              {/* Company Info */}
-              <div className={styles.infoSection}>
-                <h3 className={styles.sectionTitle}>🏢 Company Information</h3>
-                <div className={styles.infoItem}>
-                  <div className={styles.infoLabel}>Company</div>
-                  <div className={styles.infoValue}>
+              <div className="bg-accent border border-line rounded-2xl p-6 shadow-soft space-y-4">
+                <h3 className="text-base font-semibold text-ink-main pb-3 border-b border-line">
+                  🏢 Company Information
+                </h3>
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-loud mb-1">
+                    Company
+                  </div>
+                  <div className="text-sm text-ink-main">
                     {proposal.company_name}
                   </div>
                 </div>
-                <div className={styles.infoItem}>
-                  <div className={styles.infoLabel}>Email</div>
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-loud mb-1">
+                    Email
+                  </div>
                   <a
                     href={`mailto:${proposal.company_email}`}
-                    className={styles.infoLink}
+                    className="text-sm text-ink-secondary hover:text-loud hover:underline break-all transition-colors"
                   >
                     {proposal.company_email}
                   </a>
                 </div>
-                <div className={styles.infoItem}>
-                  <div className={styles.infoLabel}>Phone</div>
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-loud mb-1">
+                    Phone
+                  </div>
                   <a
                     href={`tel:${proposal.company_phone}`}
-                    className={styles.infoLink}
+                    className="text-sm text-ink-secondary hover:text-loud hover:underline transition-colors"
                   >
                     {proposal.company_phone}
                   </a>
                 </div>
                 {proposal.old_website_url && (
-                  <div className={styles.infoItem}>
-                    <div className={styles.infoLabel}>Old Website</div>
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wide text-loud mb-1">
+                      Old Website
+                    </div>
                     <a
                       href={proposal.old_website_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={styles.infoLink}
+                      className="text-sm text-loud hover:underline"
                     >
                       View Website
                     </a>
@@ -411,98 +420,101 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
               </div>
             </div>
 
-            {/* Payment Breakdown */}
-            <div className={styles.paymentBreakdown}>
-              <div className={styles.totalAmount}>
-                <span className={styles.amountLabel}>Total Project Amount</span>
-                <span className={styles.amountValue}>
+            <div className="bg-accent border border-line rounded-2xl p-6 sm:p-8 shadow-soft space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-5 border-b border-line">
+                <span className="text-base font-semibold text-ink-secondary">
+                  Total Project Amount
+                </span>
+                <span className="text-3xl font-bold text-loud">
                   {formatCurrency(proposal.total_amount)}
                 </span>
               </div>
 
-              <div className={styles.paymentProgress}>
-                <div className={styles.progressLabel}>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm font-medium text-ink-secondary">
                   <span>Payment Progress</span>
-                  <span>{paymentPercentage}%</span>
+                  <span className="text-ink-main font-semibold">
+                    {paymentPercentage}%
+                  </span>
                 </div>
-                <div className={styles.progressBar}>
+                <div className="w-full h-2.5 rounded-full bg-recessed border border-line overflow-hidden">
                   <div
-                    className={styles.progressFill}
+                    className="h-full rounded-full bg-loud transition-all duration-300"
                     style={{ width: `${paymentPercentage}%` }}
-                  ></div>
+                  />
                 </div>
-                <p
-                  style={{
-                    fontSize: "0.85rem",
-                    color: "var(--secondary-text)",
-                    marginTop: "0.5rem",
-                    display: "flex",
-                    justifyContent: "space-between",
-                  }}
-                >
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-ink-muted">
                   <span>
                     ✓ Paid:{" "}
-                    <strong>{formatCurrency(paidMilestonesTotalAmount)}</strong>
+                    <strong className="text-status-ok">
+                      {formatCurrency(paidMilestonesTotalAmount)}
+                    </strong>
                   </span>
                   <span>
                     ⏳ Due:{" "}
-                    <strong>{formatCurrency(dueMilestonesTotalAmount)}</strong>
+                    <strong className="text-loud">
+                      {formatCurrency(dueMilestonesTotalAmount)}
+                    </strong>
                   </span>
-                </p>
+                </div>
               </div>
 
-              <h3 className={styles.sectionTitle} style={{ marginTop: "2rem" }}>
-                📊 Milestones
-              </h3>
-              <div className={styles.milestonesList}>
-                {milestones.map((milestone, idx) => (
-                  <div
-                    key={idx}
-                    className={`${styles.milestoneCard} ${
-                      milestone.isPaid ? styles.milestoneCardPaid : ""
-                    }`}
-                  >
-                    <div className={styles.milestoneHeader}>
-                      <div>
-                        <div className={styles.milestoneName}>
-                          {milestone.name}
+              <div className="pt-2 space-y-4">
+                <h3 className="text-base font-semibold text-ink-main">
+                  📊 Milestones
+                </h3>
+                <div className="space-y-3">
+                  {milestones.map((milestone, idx) => (
+                    <div
+                      key={idx}
+                      className={`rounded-xl p-5 border transition-colors ${
+                        milestone.isPaid
+                          ? "bg-status-ok/10 border-status-ok/30"
+                          : "bg-main-alt border-line"
+                      }`}
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="text-base font-semibold text-ink-main">
+                            {milestone.name}
+                          </div>
+                          {milestone.description && (
+                            <p className="text-sm text-ink-secondary leading-relaxed">
+                              {milestone.description}
+                            </p>
+                          )}
+                          {milestone.dueDate && (
+                            <p className="text-xs text-ink-muted pt-1">
+                              Due: {formatDate(milestone.dueDate)}
+                            </p>
+                          )}
                         </div>
-                        {milestone.description && (
-                          <p className={styles.milestoneDescription}>
-                            {milestone.description}
-                          </p>
-                        )}
-                        {milestone.dueDate && (
-                          <p className={styles.milestoneDueDate}>
-                            Due: {formatDate(milestone.dueDate)}
-                          </p>
-                        )}
-                      </div>
-                      <div style={{ textAlign: "right" }}>
-                        <div className={styles.milestoneAmount}>
-                          {formatCurrency(milestone.amount)}
-                        </div>
-                        <div
-                          className={`${styles.milestoneStatus} ${
-                            milestone.isPaid ? "" : styles.milestonePending
-                          }`}
-                        >
-                          {milestone.isPaid ? "✓ Paid" : "⏳ Pending"}
+                        <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                          <div className="text-lg font-bold text-ink-main">
+                            {formatCurrency(milestone.amount)}
+                          </div>
+                          <span
+                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${
+                              milestone.isPaid
+                                ? "bg-status-ok/15 text-status-ok border-status-ok/30"
+                                : "bg-loud-soft text-loud border-loud-border"
+                            }`}
+                          >
+                            {milestone.isPaid ? "✓ Paid" : "⏳ Pending"}
+                          </span>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
 
-            {/* Payment Policies */}
-            <div className={styles.infoSection} style={{ marginTop: "2rem" }}>
-              <h3 className={styles.sectionTitle}>📋 Payment Policies</h3>
-              <div
-                className={styles.infoValue}
-                style={{ whiteSpace: "pre-wrap", fontFamily: "inherit" }}
-              >
+            <div className="bg-accent border border-line rounded-2xl p-6 shadow-soft space-y-3">
+              <h3 className="text-base font-semibold text-ink-main pb-3 border-b border-line">
+                📋 Payment Policies
+              </h3>
+              <div className="text-sm text-ink-secondary leading-relaxed whitespace-pre-wrap break-words">
                 {proposal.payment_policies}
               </div>
             </div>
@@ -510,94 +522,90 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
         )}
 
         {activeTab === "pdf" && (
-          <div className={styles.tabContent}>
-            <div className={styles.pdfContainer}>
-              <div className={styles.pdfControls}>
-                <h3 className={styles.sectionTitle} style={{ margin: 0 }}>
-                  📄 Proposal Document
-                </h3>
-                <div className={styles.pdfButtonGroup}>
-                  {proposal.pdf_google_drive_link && (
-                    <a
-                      href={proposal.pdf_google_drive_link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={styles.pdfButton}
-                    >
-                      📥 Download PDF
-                    </a>
-                  )}
-                </div>
-              </div>
-              {proposal.pdf_google_drive_link ? (
-                <iframe
-                  src={`https://drive.google.com/file/d/${extractGoogleDriveFileId(
-                    proposal.pdf_google_drive_link
-                  )}/preview`}
-                  className={styles.pdfViewer}
-                  title="Proposal PDF"
-                  allow="fullscreen"
-                ></iframe>
-              ) : (
-                <div
-                  style={{
-                    padding: "2rem",
-                    textAlign: "center",
-                    color: "var(--secondary-text)",
-                  }}
+          <div className="bg-accent border border-line rounded-2xl p-6 shadow-soft space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line">
+              <h3 className="text-base font-semibold text-ink-main">
+                📄 Proposal Document
+              </h3>
+              {proposal.pdf_google_drive_link && (
+                <a
+                  href={proposal.pdf_google_drive_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="self-start sm:self-auto inline-flex items-center gap-2 px-5 py-2 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors"
                 >
-                  PDF not available
-                </div>
+                  📥 Download PDF
+                </a>
               )}
             </div>
+            {proposal.pdf_google_drive_link ? (
+              <iframe
+                src={`https://drive.google.com/file/d/${extractGoogleDriveFileId(
+                  proposal.pdf_google_drive_link
+                )}/preview`}
+                className="w-full h-[360px] sm:h-[520px] md:h-[640px] rounded-xl border border-line bg-recessed"
+                title="Proposal PDF"
+                allow="fullscreen"
+              />
+            ) : (
+              <div className="py-12 text-center text-sm text-ink-muted bg-main-alt rounded-xl border border-line">
+                PDF not available
+              </div>
+            )}
           </div>
         )}
 
         {activeTab === "payment" && (
-          <div className={styles.tabContent}>
-            <div className={styles.paymentStatus}>
-              <h3 className={styles.paymentStatusTitle}>💳 Payment Status</h3>
-              <div className={styles.paymentStatusItem}>
-                <span className={styles.statusLabel}>Overall Status</span>
-                <span className={styles.statusAmount}>
-                  {proposal.payment_status
-                    ? proposal.payment_status.toUpperCase().replace("_", " ")
-                    : "PENDING"}
-                </span>
-              </div>
-              <div className={styles.paymentStatusItem}>
-                <span className={styles.statusLabel}>Amount Paid</span>
-                <span className={styles.statusAmount}>
-                  {formatCurrency(paidMilestonesTotalAmount)}
-                </span>
-              </div>
-              <div className={styles.paymentStatusItem}>
-                <span className={styles.statusLabel}>Amount Due</span>
-                <span className={styles.statusAmount}>
-                  {formatCurrency(dueMilestonesTotalAmount)}
-                </span>
-              </div>
-              <div className={styles.paymentStatusItem}>
-                <span className={styles.statusLabel}>Total Project Value</span>
-                <span className={styles.statusAmount}>
-                  {formatCurrency(proposal.total_amount)}
-                </span>
+          <div className="space-y-6">
+            <div className="bg-accent border border-loud-border rounded-2xl p-6 sm:p-8 shadow-soft space-y-4">
+              <h3 className="text-lg font-semibold text-ink-main pb-3 border-b border-line">
+                💳 Payment Status
+              </h3>
+              <div className="divide-y divide-line">
+                <div className="flex items-center justify-between py-3 text-sm">
+                  <span className="text-ink-muted">Overall Status</span>
+                  <span className="font-semibold text-loud">
+                    {paymentStatusLabel}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-3 text-sm">
+                  <span className="text-ink-muted">Amount Paid</span>
+                  <span className="font-semibold text-status-ok">
+                    {formatCurrency(paidMilestonesTotalAmount)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-3 text-sm">
+                  <span className="text-ink-muted">Amount Due</span>
+                  <span className="font-semibold text-ink-main">
+                    {formatCurrency(dueMilestonesTotalAmount)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-3 text-sm">
+                  <span className="text-ink-muted">Total Project Value</span>
+                  <span className="text-base font-bold text-ink-main">
+                    {formatCurrency(proposal.total_amount)}
+                  </span>
+                </div>
               </div>
             </div>
 
             {dueMilestonesTotalAmount > 0 && (
-              <div className={styles.paymentMethods}>
-                <div className={styles.paymentMethod}>
-                  <div className={styles.paymentMethodIcon}>💳</div>
-                  <div className={styles.paymentMethodName}>Razorpay</div>
-                  <div className={styles.paymentMethodDesc}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="bg-accent border border-line hover:border-loud-border rounded-2xl p-6 text-center transition-colors">
+                  <div className="text-3xl mb-2">💳</div>
+                  <div className="text-base font-semibold text-ink-main">
+                    Razorpay
+                  </div>
+                  <div className="text-xs text-ink-muted mt-1">
                     Secure online payment
                   </div>
                 </div>
-                <div className={styles.paymentMethod}>
-                  <div className={styles.paymentMethodIcon}>🏦</div>
-                  <div className={styles.paymentMethodName}>Bank Transfer</div>
-                  <div className={styles.paymentMethodDesc}>
+                <div className="bg-accent border border-line hover:border-loud-border rounded-2xl p-6 text-center transition-colors">
+                  <div className="text-3xl mb-2">🏦</div>
+                  <div className="text-base font-semibold text-ink-main">
+                    Bank Transfer
+                  </div>
+                  <div className="text-xs text-ink-muted mt-1">
                     Direct bank payment
                   </div>
                 </div>
@@ -605,7 +613,7 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
             )}
 
             <button
-              className={styles.payButton}
+              className="w-full py-3.5 px-6 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-base font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed no-print"
               disabled={dueMilestonesTotalAmount <= 0 || paymentProcessing}
               onClick={() => handleRazorpayPayment(dueMilestonesTotalAmount)}
             >
@@ -616,56 +624,47 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
                 : `Pay ₹${Math.round(dueMilestonesTotalAmount)}`}
             </button>
 
-            <div className={styles.infoSection} style={{ marginTop: "2rem" }}>
-              <h3 className={styles.sectionTitle}>📊 Milestone Payments</h3>
-              <div className={styles.milestonesList}>
+            <div className="bg-accent border border-line rounded-2xl p-6 shadow-soft space-y-4">
+              <h3 className="text-base font-semibold text-ink-main pb-3 border-b border-line">
+                📊 Milestone Payments
+              </h3>
+              <div className="space-y-3">
                 {milestones.map((milestone, idx) => (
                   <div
                     key={idx}
-                    className={`${styles.milestoneCard} ${
-                      milestone.isPaid ? styles.milestoneCardPaid : ""
+                    className={`rounded-xl p-5 border transition-colors ${
+                      milestone.isPaid
+                        ? "bg-status-ok/10 border-status-ok/30"
+                        : "bg-main-alt border-line"
                     }`}
                   >
-                    <div className={styles.milestoneHeader}>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div>
-                        <div className={styles.milestoneName}>
+                        <div className="text-base font-semibold text-ink-main">
                           {milestone.name}
                         </div>
                         {milestone.dueDate && (
-                          <p className={styles.milestoneDueDate}>
+                          <p className="text-xs text-ink-muted mt-1">
                             Due: {formatDate(milestone.dueDate)}
                           </p>
                         )}
                       </div>
-                      <div style={{ textAlign: "right" }}>
-                        <div className={styles.milestoneAmount}>
+                      <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                        <div className="text-lg font-bold text-ink-main">
                           {formatCurrency(milestone.amount)}
                         </div>
                         {milestone.isPaid ? (
-                          <>
-                            <div className={styles.milestoneStatus}>✓ Paid</div>
-                            <p
-                              style={{
-                                fontSize: "0.85rem",
-                                color: "var(--secondary-text)",
-                                marginTop: "0.3rem",
-                              }}
-                            >
+                          <div>
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-status-ok/15 text-status-ok border border-status-ok/30 text-xs font-semibold">
+                              ✓ Paid
+                            </span>
+                            <p className="text-xs text-ink-muted mt-1">
                               {formatDate(milestone.paymentDate)}
                             </p>
-                          </>
+                          </div>
                         ) : (
                           <button
-                            className={styles.milestoneStatus}
-                            style={{
-                              cursor:
-                                paymentProcessing || milestone.isPaid
-                                  ? "not-allowed"
-                                  : "pointer",
-                              padding: "0.5rem 1rem",
-                              opacity:
-                                paymentProcessing || milestone.isPaid ? 0.6 : 1,
-                            }}
+                            className="px-4 py-1.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed no-print"
                             onClick={() =>
                               handleRazorpayPayment(
                                 milestone.amount,
@@ -684,28 +683,32 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
               </div>
             </div>
 
-            {/* Payment History */}
             {proposal.payments && proposal.payments.length > 0 && (
-              <div className={styles.infoSection} style={{ marginTop: "2rem" }}>
-                <h3 className={styles.sectionTitle}>📜 Payment History</h3>
-                <div className={styles.paymentHistoryList}>
+              <div className="bg-accent border border-line rounded-2xl p-6 shadow-soft space-y-4">
+                <h3 className="text-base font-semibold text-ink-main pb-3 border-b border-line">
+                  📜 Payment History
+                </h3>
+                <div className="space-y-3">
                   {proposal.payments.map((payment, idx) => (
-                    <div key={idx} className={styles.paymentHistoryItem}>
-                      <div className={styles.paymentHistoryLeft}>
-                        <div className={styles.paymentType}>
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between gap-4 p-4 rounded-xl bg-main-alt border border-line border-l-4 border-l-loud"
+                    >
+                      <div>
+                        <div className="text-sm font-semibold text-ink-main">
                           {payment.payment_type === "milestone"
-                            ? `Milestone Payment`
+                            ? "Milestone Payment"
                             : "Full Payment"}
                         </div>
-                        <div className={styles.paymentDate}>
+                        <div className="text-xs text-ink-muted mt-0.5">
                           {formatDate(payment.payment_date)}
                         </div>
                       </div>
-                      <div className={styles.paymentHistoryRight}>
-                        <div className={styles.paymentAmount}>
+                      <div className="text-right">
+                        <div className="text-base font-bold text-loud">
                           {formatCurrency(payment.amount)}
                         </div>
-                        <div className={styles.paymentMethod}>
+                        <div className="text-xs text-ink-muted mt-0.5">
                           {payment.payment_method === "razorpay"
                             ? "🔐 Razorpay"
                             : payment.payment_method}
@@ -716,32 +719,26 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
                 </div>
               </div>
             )}
+
             {(!proposal.payments || proposal.payments.length === 0) &&
               paidMilestonesTotalAmount === 0 && (
-                <div
-                  className={styles.infoSection}
-                  style={{
-                    marginTop: "2rem",
-                    textAlign: "center",
-                    color: "var(--secondary-text)",
-                  }}
-                >
-                  <p>No payments recorded yet</p>
+                <div className="bg-accent border border-line rounded-2xl p-8 text-center text-sm text-ink-muted">
+                  No payments recorded yet
                 </div>
               )}
 
-            {/* Invoice Generation Section */}
             {paidMilestonesTotalAmount > 0 && (
-              <div className={styles.invoiceSection}>
-                <h3>📄 Generate Invoices</h3>
-                <div className={styles.invoiceButtonsContainer}>
-                  {/* Show milestone invoices for all paid milestones */}
+              <div className="bg-accent border border-line rounded-2xl p-6 shadow-soft space-y-4 no-print">
+                <h3 className="text-base font-semibold text-ink-main">
+                  📄 Generate Invoices
+                </h3>
+                <div className="flex flex-wrap gap-3">
                   {milestones
                     .filter((m) => m.isPaid)
                     .map((milestone, idx) => (
                       <button
                         key={idx}
-                        className={styles.invoiceButton}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-main-alt hover:bg-accent-2 text-ink-main border border-line-strong text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                         onClick={() =>
                           handleGenerateInvoice("milestone", milestone.id)
                         }
@@ -760,13 +757,11 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
                       </button>
                     ))}
 
-                  {/* Full Payment Invoice - only if all milestones are paid */}
                   {paidMilestonesTotalAmount === proposal.total_amount && (
                     <button
-                      className={styles.invoiceButton}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                       onClick={() => handleGenerateInvoice("full")}
                       disabled={paymentProcessing}
-                      style={{ marginTop: "0.5rem" }}
                     >
                       {paymentProcessing
                         ? "Generating..."
@@ -774,13 +769,7 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
                     </button>
                   )}
                 </div>
-                <p
-                  style={{
-                    fontSize: "0.9rem",
-                    marginTop: "1rem",
-                    opacity: 0.9,
-                  }}
-                >
+                <p className="text-xs text-ink-muted">
                   💡 Click any button above to generate and download invoice
                   PDFs
                 </p>
@@ -790,633 +779,632 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
         )}
 
         {activeTab === "notes" && (
-          <div className={styles.tabContent}>
-            <div className={styles.notesSection}>
-              <h3 className={styles.sectionTitle}>📝 Additional Notes</h3>
-              <div className={styles.notesContent}>
-                {proposal.notes || "No additional notes"}
-              </div>
+          <div className="bg-accent border border-line rounded-2xl p-6 shadow-soft space-y-3">
+            <h3 className="text-base font-semibold text-ink-main pb-3 border-b border-line">
+              📝 Additional Notes
+            </h3>
+            <div className="text-sm text-ink-secondary leading-relaxed whitespace-pre-wrap break-words">
+              {proposal.notes || "No additional notes"}
             </div>
           </div>
         )}
 
-        {/* Support Section */}
-        <div className={styles.supportSection} style={{ marginTop: "4rem" }}>
-          <h3 className={styles.supportTitle}>🤝 Need Help?</h3>
-          <div className={styles.supportGrid}>
-            <div className={styles.supportItem}>
-              <div className={styles.supportIcon}>📧</div>
-              <div className={styles.supportInfo}>
-                <div className={styles.supportLabel}>Email Us</div>
+        <div className="bg-main-alt border border-line rounded-2xl p-6 sm:p-8 shadow-soft space-y-5">
+          <h3 className="text-lg font-semibold text-ink-main">🤝 Need Help?</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div className="flex items-start gap-3">
+              <div className="text-2xl shrink-0">📧</div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">
+                  Email Us
+                </div>
                 <a
                   href="mailto:contact@hswebsolutions.com"
-                  className={styles.supportValue}
-                  style={{ color: "white", textDecoration: "none" }}
+                  className="text-sm font-medium text-ink-main hover:text-loud break-all transition-colors"
                 >
                   contact@hswebsolutions.com
                 </a>
               </div>
             </div>
-            <div className={styles.supportItem}>
-              <div className={styles.supportIcon}>📞</div>
-              <div className={styles.supportInfo}>
-                <div className={styles.supportLabel}>Call Us</div>
+            <div className="flex items-start gap-3">
+              <div className="text-2xl shrink-0">📞</div>
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">
+                  Call Us
+                </div>
                 <a
                   href="tel:+919942868093"
-                  className={styles.supportValue}
-                  style={{ color: "white", textDecoration: "none" }}
+                  className="text-sm font-medium text-ink-main hover:text-loud transition-colors"
                 >
                   +91 9942 868093
                 </a>
               </div>
             </div>
-            <div className={styles.supportItem}>
-              <div className={styles.supportIcon}>⏰</div>
-              <div className={styles.supportInfo}>
-                <div className={styles.supportLabel}>Hours</div>
-                <div className={styles.supportValue}>Mon-Fri, 10am-6pm IST</div>
+            <div className="flex items-start gap-3">
+              <div className="text-2xl shrink-0">⏰</div>
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">
+                  Hours
+                </div>
+                <div className="text-sm font-medium text-ink-main">
+                  Mon-Fri, 10am-6pm IST
+                </div>
               </div>
             </div>
           </div>
         </div>
       </main>
 
-      {/* Invoice Modal */}
       {showInvoiceModal && currentInvoice && (
         <div
-          className={styles.modalOverlay}
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setShowInvoiceModal(false)}
         >
           <div
-            className={styles.modalContent}
+            className="w-full max-w-4xl max-h-[90vh] bg-accent border border-line rounded-2xl shadow-elev flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: "900px", maxHeight: "90vh", overflow: "auto" }}
           >
-            <div className={styles.modalHeader}>
-              <h2>📄 Invoice</h2>
+            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-line bg-main-alt no-print">
+              <h2 className="text-lg font-semibold text-ink-main">
+                📄 Invoice
+              </h2>
               <button
                 onClick={() => setShowInvoiceModal(false)}
-                className={styles.closeModalBtn}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-ink-muted hover:text-ink-main hover:bg-accent-2 transition-colors"
               >
                 ✕
               </button>
             </div>
 
-            <div
-              id="invoice-content"
-              style={{
-                padding: "2rem",
-                backgroundColor: "#ffffff",
-                color: "#000000",
-              }}
-            >
-              {!currentInvoice ? (
-                <div
-                  style={{
-                    textAlign: "center",
-                    padding: "2rem",
-                    color: "#999",
-                  }}
-                >
-                  Loading invoice...
-                </div>
-              ) : (
-                <>
-                  {/* Logo and Company Header */}
+            <div className="overflow-y-auto flex-1 bg-white">
+              <div
+                id="invoice-content"
+                style={{
+                  padding: "2rem",
+                  backgroundColor: "#ffffff",
+                  color: "#0f172a",
+                }}
+              >
+                {!currentInvoice ? (
                   <div
                     style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "flex-start",
-                      marginBottom: "2rem",
-                      paddingBottom: "1rem",
-                      borderBottom: "2px solid #ddd",
+                      textAlign: "center",
+                      padding: "2rem",
+                      color: "#64748b",
                     }}
                   >
+                    Loading invoice...
+                  </div>
+                ) : (
+                  <>
                     <div
                       style={{
                         display: "flex",
-                        alignItems: "center",
-                        gap: "1rem",
+                        justifyContent: "space-between",
+                        alignItems: "flex-start",
+                        marginBottom: "2rem",
+                        paddingBottom: "1rem",
+                        borderBottom: "2px solid #e2e8f0",
                       }}
                     >
                       <div
                         style={{
-                          fontSize: "2rem",
-                          fontWeight: "700",
-                          color: "#667eea",
-                          backgroundColor: "#f0f0f0",
-                          padding: "0.75rem 1rem",
-                          borderRadius: "8px",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "1rem",
                         }}
                       >
-                        HS
-                      </div>
-                      <div>
                         <div
                           style={{
-                            fontSize: "1.5rem",
+                            fontSize: "1.75rem",
                             fontWeight: "700",
-                            color: "#000000",
-                            marginBottom: "0.25rem",
+                            color: "#0f172a",
+                            backgroundColor: "#fef3c7",
+                            border: "1px solid #f59e0b",
+                            padding: "0.65rem 0.95rem",
+                            borderRadius: "10px",
                           }}
                         >
-                          HS Web Solutions
+                          HS
                         </div>
-                        <p
+                        <div>
+                          <div
+                            style={{
+                              fontSize: "1.5rem",
+                              fontWeight: "700",
+                              color: "#0f172a",
+                              marginBottom: "0.2rem",
+                            }}
+                          >
+                            HS Web Solutions
+                          </div>
+                          <p
+                            style={{
+                              margin: "0",
+                              fontSize: "0.85rem",
+                              color: "#475569",
+                            }}
+                          >
+                            Professional Web Solutions
+                          </p>
+                        </div>
+                      </div>
+                      <div style={{ textAlign: "right" }}>
+                        <h1
                           style={{
                             margin: "0",
-                            fontSize: "0.85rem",
-                            color: "#333333",
+                            color: "#0f172a",
+                            fontSize: "2rem",
+                            fontWeight: "700",
+                            letterSpacing: "0.02em",
                           }}
                         >
-                          Professional Web Solutions
-                        </p>
+                          INVOICE
+                        </h1>
                       </div>
                     </div>
-                    <div style={{ textAlign: "right" }}>
-                      <h1
-                        style={{
-                          margin: "0 0 0.5rem 0",
-                          color: "#000000",
-                          fontSize: "2rem",
-                          fontWeight: "700",
-                        }}
-                      >
-                        INVOICE
-                      </h1>
-                    </div>
-                  </div>
 
-                  {/* Invoice Details */}
-                  <div
-                    style={{
-                      marginBottom: "2rem",
-                      padding: "1rem",
-                      backgroundColor: "#f9f9f9",
-                      borderRadius: "8px",
-                      border: "1px solid #ddd",
-                    }}
-                  >
-                    <p
-                      style={{
-                        margin: "0.25rem 0",
-                        fontSize: "0.9rem",
-                        color: "#000000",
-                      }}
-                    >
-                      Invoice ID: <strong>{currentInvoice?.id || "N/A"}</strong>
-                    </p>
-                    <p
-                      style={{
-                        margin: "0.25rem 0",
-                        fontSize: "0.9rem",
-                        color: "#000000",
-                      }}
-                    >
-                      Proposal ID:{" "}
-                      <strong>
-                        {currentInvoice?.proposal?.proposal_id || "N/A"}
-                      </strong>
-                    </p>
-                    <p
-                      style={{
-                        margin: "0.25rem 0",
-                        fontSize: "0.9rem",
-                        color: "#000000",
-                      }}
-                    >
-                      Generated: <strong>{formatDate(new Date())}</strong>
-                    </p>
-                    <p
-                      style={{
-                        margin: "0.25rem 0",
-                        fontSize: "0.9rem",
-                        color: "#000000",
-                      }}
-                    >
-                      Type:{" "}
-                      <strong>
-                        {currentInvoice?.invoiceType === "milestone"
-                          ? "Milestone Invoice"
-                          : "Full Project Invoice"}
-                      </strong>
-                    </p>
-                  </div>
-
-                  {/* Bill To & From */}
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "1fr 1fr",
-                      gap: "2rem",
-                      marginBottom: "2rem",
-                    }}
-                  >
-                    <div>
-                      <h3
-                        style={{
-                          fontSize: "0.85rem",
-                          fontWeight: "700",
-                          marginBottom: "0.75rem",
-                          textTransform: "uppercase",
-                          color: "#000000",
-                          letterSpacing: "0.5px",
-                        }}
-                      >
-                        Bill To
-                      </h3>
-                      <p
-                        style={{
-                          margin: "0.25rem 0",
-                          fontSize: "1rem",
-                          color: "#000000",
-                          fontWeight: "600",
-                        }}
-                      >
-                        {currentInvoice.proposal.client_name}
-                      </p>
-                      <p
-                        style={{
-                          margin: "0.25rem 0",
-                          fontSize: "0.9rem",
-                          color: "#333333",
-                        }}
-                      >
-                        {currentInvoice.proposal.client_email}
-                      </p>
-                      {currentInvoice.proposal.company_name && (
-                        <p
-                          style={{
-                            margin: "0.25rem 0",
-                            fontSize: "0.9rem",
-                            color: "#333333",
-                          }}
-                        >
-                          {currentInvoice.proposal.company_name}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <h3
-                        style={{
-                          fontSize: "0.85rem",
-                          fontWeight: "700",
-                          marginBottom: "0.75rem",
-                          textTransform: "uppercase",
-                          color: "#000000",
-                          letterSpacing: "0.5px",
-                        }}
-                      >
-                        Invoice Details
-                      </h3>
-                      <p
-                        style={{
-                          margin: "0.25rem 0",
-                          fontSize: "0.9rem",
-                          color: "#333333",
-                        }}
-                      >
-                        Proposal ID:{" "}
-                        <strong style={{ color: "#000000" }}>
-                          {currentInvoice.proposal.proposal_id}
-                        </strong>
-                      </p>
-                      <p style={{ margin: "0.25rem 0", fontSize: "0.9rem" }}>
-                        Invoice Type:{" "}
-                        <strong>
-                          {currentInvoice.invoiceType === "milestone"
-                            ? "Milestone"
-                            : "Full Project"}
-                        </strong>
-                      </p>
-                      {currentInvoice.payment?.razorpay_payment_id && (
-                        <p style={{ margin: "0.25rem 0", fontSize: "0.9rem" }}>
-                          Payment ID:{" "}
-                          <strong>
-                            {currentInvoice.payment.razorpay_payment_id}
-                          </strong>
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Milestones Table */}
-                  <div style={{ marginBottom: "2rem" }}>
-                    <h3
-                      style={{
-                        fontSize: "0.85rem",
-                        fontWeight: "700",
-                        marginBottom: "1rem",
-                        textTransform: "uppercase",
-                        color: "#000000",
-                        letterSpacing: "0.5px",
-                      }}
-                    >
-                      Project Milestones
-                    </h3>
-                    <table
-                      style={{ width: "100%", borderCollapse: "collapse" }}
-                    >
-                      <thead>
-                        <tr
-                          style={{
-                            backgroundColor: "#f5f5f5",
-                            borderBottom: "2px solid #ddd",
-                          }}
-                        >
-                          <th
-                            style={{
-                              padding: "0.75rem",
-                              textAlign: "left",
-                              fontWeight: "700",
-                              color: "#000000",
-                            }}
-                          >
-                            Description
-                          </th>
-                          <th
-                            style={{
-                              padding: "0.75rem",
-                              textAlign: "right",
-                              fontWeight: "700",
-                              color: "#000000",
-                            }}
-                          >
-                            Amount
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {currentInvoice.milestones &&
-                          currentInvoice.milestones.map((milestone, idx) => (
-                            <tr
-                              key={idx}
-                              style={{ borderBottom: "1px solid #eee" }}
-                            >
-                              <td style={{ padding: "0.75rem" }}>
-                                <div
-                                  style={{
-                                    fontWeight: "600",
-                                    color: "#000000",
-                                  }}
-                                >
-                                  {milestone.title ||
-                                    milestone.name ||
-                                    `Milestone ${idx + 1}`}
-                                </div>
-                                {milestone.description && (
-                                  <div
-                                    style={{
-                                      fontSize: "0.85rem",
-                                      color: "#333333",
-                                      marginTop: "0.25rem",
-                                    }}
-                                  >
-                                    {milestone.description}
-                                  </div>
-                                )}
-                              </td>
-                              <td
-                                style={{
-                                  padding: "0.75rem",
-                                  textAlign: "right",
-                                  fontWeight: "600",
-                                  color: "#000000",
-                                }}
-                              >
-                                {formatCurrency(milestone.amount)}
-                              </td>
-                            </tr>
-                          ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Financial Summary */}
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "1fr 1fr 1fr",
-                      gap: "1rem",
-                      marginBottom: "2rem",
-                      textAlign: "center",
-                    }}
-                  >
-                    <div
-                      style={{
-                        padding: "1rem",
-                        backgroundColor: "#e3f2fd",
-                        borderRadius: "8px",
-                        border: "1px solid #bbdefb",
-                      }}
-                    >
-                      <p
-                        style={{
-                          margin: "0",
-                          fontSize: "0.85rem",
-                          color: "#000000",
-                          textTransform: "uppercase",
-                          fontWeight: "600",
-                        }}
-                      >
-                        Amount Paid
-                      </p>
-                      <p
-                        style={{
-                          margin: "0.5rem 0 0 0",
-                          fontSize: "1.25rem",
-                          fontWeight: "700",
-                          color: "#1976d2",
-                        }}
-                      >
-                        {formatCurrency(currentInvoice.financial.amount_paid)}
-                      </p>
-                    </div>
-
-                    <div
-                      style={{
-                        padding: "1rem",
-                        backgroundColor: "#fff3e0",
-                        borderRadius: "8px",
-                        border: "1px solid #ffe0b2",
-                      }}
-                    >
-                      <p
-                        style={{
-                          margin: "0",
-                          fontSize: "0.85rem",
-                          color: "#000000",
-                          textTransform: "uppercase",
-                          fontWeight: "600",
-                        }}
-                      >
-                        Amount Due
-                      </p>
-                      <p
-                        style={{
-                          margin: "0.5rem 0 0 0",
-                          fontSize: "1.25rem",
-                          fontWeight: "700",
-                          color: "#f57c00",
-                        }}
-                      >
-                        {formatCurrency(currentInvoice.financial.amount_due)}
-                      </p>
-                    </div>
-
-                    <div
-                      style={{
-                        padding: "1rem",
-                        backgroundColor: "#f3e5f5",
-                        borderRadius: "8px",
-                        border: "1px solid #e1bee7",
-                      }}
-                    >
-                      <p
-                        style={{
-                          margin: "0",
-                          fontSize: "0.85rem",
-                          color: "#000000",
-                          textTransform: "uppercase",
-                          fontWeight: "600",
-                        }}
-                      >
-                        Total Value
-                      </p>
-                      <p
-                        style={{
-                          margin: "0.5rem 0 0 0",
-                          fontSize: "1.25rem",
-                          fontWeight: "700",
-                          color: "#7b1fa2",
-                        }}
-                      >
-                        {formatCurrency(currentInvoice.financial.total_amount)}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Payment Status */}
-                  {currentInvoice.payment && (
                     <div
                       style={{
                         marginBottom: "2rem",
                         padding: "1rem",
-                        backgroundColor: "#f0f0f0",
+                        backgroundColor: "#f8fafc",
                         borderRadius: "8px",
-                        border: "1px solid #ddd",
+                        border: "1px solid #e2e8f0",
                       }}
                     >
-                      <h3
-                        style={{
-                          margin: "0 0 0.5rem 0",
-                          fontSize: "0.9rem",
-                          fontWeight: "700",
-                          color: "#000000",
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        Payment Status
-                      </h3>
                       <p
                         style={{
                           margin: "0.25rem 0",
                           fontSize: "0.9rem",
-                          color: "#000000",
+                          color: "#0f172a",
                         }}
                       >
-                        Status:{" "}
+                        Invoice ID:{" "}
+                        <strong>{currentInvoice?.id || "N/A"}</strong>
+                      </p>
+                      <p
+                        style={{
+                          margin: "0.25rem 0",
+                          fontSize: "0.9rem",
+                          color: "#0f172a",
+                        }}
+                      >
+                        Proposal ID:{" "}
                         <strong>
-                          {currentInvoice.payment?.status?.toUpperCase() ||
-                            "COMPLETED"}
+                          {currentInvoice?.proposal?.proposal_id || "N/A"}
                         </strong>
                       </p>
                       <p
                         style={{
                           margin: "0.25rem 0",
                           fontSize: "0.9rem",
-                          color: "#000000",
+                          color: "#0f172a",
                         }}
                       >
-                        Payment Method:{" "}
-                        <strong>
-                          {currentInvoice.payment?.payment_method || "Online"}
-                        </strong>
+                        Generated: <strong>{formatDate(new Date())}</strong>
                       </p>
                       <p
                         style={{
                           margin: "0.25rem 0",
                           fontSize: "0.9rem",
-                          color: "#000000",
+                          color: "#0f172a",
                         }}
                       >
-                        Payment Date:{" "}
+                        Type:{" "}
                         <strong>
-                          {formatDate(currentInvoice.payment?.payment_date)}
+                          {currentInvoice?.invoiceType === "milestone"
+                            ? "Milestone Invoice"
+                            : "Full Project Invoice"}
                         </strong>
                       </p>
                     </div>
-                  )}
 
-                  {/* Footer */}
-                  <div
-                    style={{
-                      marginTop: "3rem",
-                      paddingTop: "1rem",
-                      borderTop: "1px solid #ddd",
-                      textAlign: "center",
-                      color: "#000000",
-                      fontSize: "0.85rem",
-                    }}
-                  >
-                    <p
+                    <div
                       style={{
-                        margin: "0.5rem 0",
-                        color: "#000000",
-                        fontWeight: "500",
+                        display: "grid",
+                        gridTemplateColumns: "1fr 1fr",
+                        gap: "2rem",
+                        marginBottom: "2rem",
                       }}
                     >
-                      Thank you for your business!
-                    </p>
-                    <p style={{ margin: "0.5rem 0", color: "#333333" }}>
-                      For any questions, contact us at
-                      contact@hswebsolutions.com
-                    </p>
-                  </div>
-                </>
-              )}
+                      <div>
+                        <h3
+                          style={{
+                            fontSize: "0.8rem",
+                            fontWeight: "700",
+                            marginBottom: "0.75rem",
+                            textTransform: "uppercase",
+                            color: "#475569",
+                            letterSpacing: "0.5px",
+                          }}
+                        >
+                          Bill To
+                        </h3>
+                        <p
+                          style={{
+                            margin: "0.25rem 0",
+                            fontSize: "1rem",
+                            color: "#0f172a",
+                            fontWeight: "600",
+                          }}
+                        >
+                          {currentInvoice.proposal.client_name}
+                        </p>
+                        <p
+                          style={{
+                            margin: "0.25rem 0",
+                            fontSize: "0.9rem",
+                            color: "#334155",
+                          }}
+                        >
+                          {currentInvoice.proposal.client_email}
+                        </p>
+                        {currentInvoice.proposal.company_name && (
+                          <p
+                            style={{
+                              margin: "0.25rem 0",
+                              fontSize: "0.9rem",
+                              color: "#334155",
+                            }}
+                          >
+                            {currentInvoice.proposal.company_name}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <h3
+                          style={{
+                            fontSize: "0.8rem",
+                            fontWeight: "700",
+                            marginBottom: "0.75rem",
+                            textTransform: "uppercase",
+                            color: "#475569",
+                            letterSpacing: "0.5px",
+                          }}
+                        >
+                          Invoice Details
+                        </h3>
+                        <p
+                          style={{
+                            margin: "0.25rem 0",
+                            fontSize: "0.9rem",
+                            color: "#334155",
+                          }}
+                        >
+                          Proposal ID:{" "}
+                          <strong style={{ color: "#0f172a" }}>
+                            {currentInvoice.proposal.proposal_id}
+                          </strong>
+                        </p>
+                        <p
+                          style={{
+                            margin: "0.25rem 0",
+                            fontSize: "0.9rem",
+                            color: "#334155",
+                          }}
+                        >
+                          Invoice Type:{" "}
+                          <strong style={{ color: "#0f172a" }}>
+                            {currentInvoice.invoiceType === "milestone"
+                              ? "Milestone"
+                              : "Full Project"}
+                          </strong>
+                        </p>
+                        {currentInvoice.payment?.razorpay_payment_id && (
+                          <p
+                            style={{
+                              margin: "0.25rem 0",
+                              fontSize: "0.9rem",
+                              color: "#334155",
+                            }}
+                          >
+                            Payment ID:{" "}
+                            <strong style={{ color: "#0f172a" }}>
+                              {currentInvoice.payment.razorpay_payment_id}
+                            </strong>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ marginBottom: "2rem" }}>
+                      <h3
+                        style={{
+                          fontSize: "0.8rem",
+                          fontWeight: "700",
+                          marginBottom: "0.75rem",
+                          textTransform: "uppercase",
+                          color: "#475569",
+                          letterSpacing: "0.5px",
+                        }}
+                      >
+                        Project Milestones
+                      </h3>
+                      <table
+                        style={{ width: "100%", borderCollapse: "collapse" }}
+                      >
+                        <thead>
+                          <tr
+                            style={{
+                              backgroundColor: "#f1f5f9",
+                              borderBottom: "2px solid #cbd5e1",
+                            }}
+                          >
+                            <th
+                              style={{
+                                padding: "0.75rem",
+                                textAlign: "left",
+                                fontWeight: "700",
+                                color: "#0f172a",
+                              }}
+                            >
+                              Description
+                            </th>
+                            <th
+                              style={{
+                                padding: "0.75rem",
+                                textAlign: "right",
+                                fontWeight: "700",
+                                color: "#0f172a",
+                              }}
+                            >
+                              Amount
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {currentInvoice.milestones &&
+                            currentInvoice.milestones.map((milestone, idx) => (
+                              <tr
+                                key={idx}
+                                style={{ borderBottom: "1px solid #e2e8f0" }}
+                              >
+                                <td style={{ padding: "0.75rem" }}>
+                                  <div
+                                    style={{
+                                      fontWeight: "600",
+                                      color: "#0f172a",
+                                    }}
+                                  >
+                                    {milestone.title ||
+                                      milestone.name ||
+                                      `Milestone ${idx + 1}`}
+                                  </div>
+                                  {milestone.description && (
+                                    <div
+                                      style={{
+                                        fontSize: "0.85rem",
+                                        color: "#475569",
+                                        marginTop: "0.25rem",
+                                      }}
+                                    >
+                                      {milestone.description}
+                                    </div>
+                                  )}
+                                </td>
+                                <td
+                                  style={{
+                                    padding: "0.75rem",
+                                    textAlign: "right",
+                                    fontWeight: "600",
+                                    color: "#0f172a",
+                                  }}
+                                >
+                                  {formatCurrency(milestone.amount)}
+                                </td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr 1fr 1fr",
+                        gap: "1rem",
+                        marginBottom: "2rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      <div
+                        style={{
+                          padding: "1rem",
+                          backgroundColor: "#f0fdf4",
+                          borderRadius: "8px",
+                          border: "1px solid #bbf7d0",
+                        }}
+                      >
+                        <p
+                          style={{
+                            margin: "0",
+                            fontSize: "0.75rem",
+                            color: "#334155",
+                            textTransform: "uppercase",
+                            fontWeight: "600",
+                          }}
+                        >
+                          Amount Paid
+                        </p>
+                        <p
+                          style={{
+                            margin: "0.5rem 0 0 0",
+                            fontSize: "1.2rem",
+                            fontWeight: "700",
+                            color: "#15803d",
+                          }}
+                        >
+                          {formatCurrency(currentInvoice.financial.amount_paid)}
+                        </p>
+                      </div>
+
+                      <div
+                        style={{
+                          padding: "1rem",
+                          backgroundColor: "#fffbeb",
+                          borderRadius: "8px",
+                          border: "1px solid #fde68a",
+                        }}
+                      >
+                        <p
+                          style={{
+                            margin: "0",
+                            fontSize: "0.75rem",
+                            color: "#334155",
+                            textTransform: "uppercase",
+                            fontWeight: "600",
+                          }}
+                        >
+                          Amount Due
+                        </p>
+                        <p
+                          style={{
+                            margin: "0.5rem 0 0 0",
+                            fontSize: "1.2rem",
+                            fontWeight: "700",
+                            color: "#b45309",
+                          }}
+                        >
+                          {formatCurrency(currentInvoice.financial.amount_due)}
+                        </p>
+                      </div>
+
+                      <div
+                        style={{
+                          padding: "1rem",
+                          backgroundColor: "#f8fafc",
+                          borderRadius: "8px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <p
+                          style={{
+                            margin: "0",
+                            fontSize: "0.75rem",
+                            color: "#334155",
+                            textTransform: "uppercase",
+                            fontWeight: "600",
+                          }}
+                        >
+                          Total Value
+                        </p>
+                        <p
+                          style={{
+                            margin: "0.5rem 0 0 0",
+                            fontSize: "1.2rem",
+                            fontWeight: "700",
+                            color: "#0f172a",
+                          }}
+                        >
+                          {formatCurrency(
+                            currentInvoice.financial.total_amount
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    {currentInvoice.payment && (
+                      <div
+                        style={{
+                          marginBottom: "2rem",
+                          padding: "1rem",
+                          backgroundColor: "#f8fafc",
+                          borderRadius: "8px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <h3
+                          style={{
+                            margin: "0 0 0.5rem 0",
+                            fontSize: "0.85rem",
+                            fontWeight: "700",
+                            color: "#0f172a",
+                            textTransform: "uppercase",
+                          }}
+                        >
+                          Payment Status
+                        </h3>
+                        <p
+                          style={{
+                            margin: "0.25rem 0",
+                            fontSize: "0.9rem",
+                            color: "#0f172a",
+                          }}
+                        >
+                          Status:{" "}
+                          <strong>
+                            {currentInvoice.payment?.status?.toUpperCase() ||
+                              "COMPLETED"}
+                          </strong>
+                        </p>
+                        <p
+                          style={{
+                            margin: "0.25rem 0",
+                            fontSize: "0.9rem",
+                            color: "#0f172a",
+                          }}
+                        >
+                          Payment Method:{" "}
+                          <strong>
+                            {currentInvoice.payment?.payment_method || "Online"}
+                          </strong>
+                        </p>
+                        <p
+                          style={{
+                            margin: "0.25rem 0",
+                            fontSize: "0.9rem",
+                            color: "#0f172a",
+                          }}
+                        >
+                          Payment Date:{" "}
+                          <strong>
+                            {formatDate(currentInvoice.payment?.payment_date)}
+                          </strong>
+                        </p>
+                      </div>
+                    )}
+
+                    <div
+                      style={{
+                        marginTop: "2.5rem",
+                        paddingTop: "1rem",
+                        borderTop: "1px solid #e2e8f0",
+                        textAlign: "center",
+                        color: "#0f172a",
+                        fontSize: "0.85rem",
+                      }}
+                    >
+                      <p
+                        style={{
+                          margin: "0.4rem 0",
+                          color: "#0f172a",
+                          fontWeight: "600",
+                        }}
+                      >
+                        Thank you for your business!
+                      </p>
+                      <p style={{ margin: "0.4rem 0", color: "#475569" }}>
+                        For any questions, contact us at
+                        contact@hswebsolutions.com
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
 
-            {/* Modal Footer */}
-            <div className={styles.modalFooter}>
+            <div className="flex flex-wrap justify-end gap-3 px-6 py-4 border-t border-line bg-main-alt no-print">
               <button
                 onClick={downloadInvoicePDF}
-                style={{
-                  padding: "0.75rem 1.5rem",
-                  backgroundColor: "#667eea",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                  fontWeight: "600",
-                  marginRight: "1rem",
-                }}
+                className="px-6 py-2 rounded-full bg-loud hover:bg-loud-hover text-loud-ink text-sm font-semibold transition-colors"
               >
                 📥 Download as PDF
               </button>
               <button
                 onClick={() => setShowInvoiceModal(false)}
-                style={{
-                  padding: "0.75rem 1.5rem",
-                  backgroundColor: "#f0f0f0",
-                  color: "#333",
-                  border: "none",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                  fontWeight: "600",
-                }}
+                className="px-6 py-2 rounded-full bg-accent hover:bg-accent-2 text-ink-main border border-line-strong text-sm font-medium transition-colors"
               >
                 Close
               </button>
@@ -1429,7 +1417,6 @@ export default function ProposalViewerPage({ params: paramsPromise }) {
   );
 }
 
-// Helper function to extract Google Drive file ID
 function extractGoogleDriveFileId(url) {
   if (!url) return "";
   const match = url.match(/\/d\/(.*?)(\/|$)/);

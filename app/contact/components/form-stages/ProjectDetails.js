@@ -1,6 +1,5 @@
 'use client';
 import { useState } from 'react';
-import styles from '../EstimateForm.module.css';
 
 export default function ProjectDetails({ formData, updateFields }) {
   const [errors, setErrors] = useState({
@@ -10,33 +9,37 @@ export default function ProjectDetails({ formData, updateFields }) {
 
   const handleBlur = (field) => {
     const newErrors = { ...errors };
-    
+
     if (field === 'serviceType' && !formData.serviceType) {
       newErrors.serviceType = 'Service type is required';
     } else if (field === 'serviceType') {
       newErrors.serviceType = '';
     }
-    
+
     if (field === 'projectDescription' && !formData.projectDescription) {
       newErrors.projectDescription = 'Project description is required';
     } else if (field === 'projectDescription') {
       newErrors.projectDescription = '';
     }
-    
+
     setErrors(newErrors);
   };
 
+  const fieldClass =
+    'w-full rounded-xl bg-recessed border border-line-strong px-4 py-3 text-sm text-ink-main placeholder:text-ink-muted outline-none transition-colors focus:border-loud';
+  const labelClass = 'block text-sm font-medium text-ink-main mb-2';
+
   return (
-    <div className={styles.formStage}>
-      <h2 className={styles.stageTitle}>Tell us about your project</h2>
-      
-      <div className={styles.formGroup}>
-        <label htmlFor="serviceType" className={styles.label}>
-          What type of service do you need? <span className={styles.required}>*</span>
+    <div className="space-y-5">
+      <h2 className="font-display text-2xl font-bold text-ink-main mb-6">Tell us about your project</h2>
+
+      <div>
+        <label htmlFor="serviceType" className={labelClass}>
+          What type of service do you need? <span className="text-status-err">*</span>
         </label>
         <select
           id="serviceType"
-          className={`${styles.select} ${errors.serviceType ? styles.inputError : ''}`}
+          className={`${fieldClass} ${errors.serviceType ? 'border-status-err' : ''}`}
           value={formData.serviceType}
           onChange={(e) => updateFields({ serviceType: e.target.value })}
           onBlur={() => handleBlur('serviceType')}
@@ -51,16 +54,16 @@ export default function ProjectDetails({ formData, updateFields }) {
           <option value="maintenance">Website Maintenance</option>
           <option value="other">Other</option>
         </select>
-        {errors.serviceType && <div className={styles.errorMessage}>{errors.serviceType}</div>}
+        {errors.serviceType && <div className="mt-1.5 text-xs text-status-err">{errors.serviceType}</div>}
       </div>
 
-      <div className={styles.formGroup}>
-        <label htmlFor="projectDescription" className={styles.label}>
-          Project Description <span className={styles.required}>*</span>
+      <div>
+        <label htmlFor="projectDescription" className={labelClass}>
+          Project Description <span className="text-status-err">*</span>
         </label>
         <textarea
           id="projectDescription"
-          className={`${styles.textarea} ${errors.projectDescription ? styles.inputError : ''}`}
+          className={`${fieldClass} min-h-[130px] resize-y ${errors.projectDescription ? 'border-status-err' : ''}`}
           value={formData.projectDescription}
           onChange={(e) => updateFields({ projectDescription: e.target.value })}
           onBlur={() => handleBlur('projectDescription')}
@@ -68,8 +71,8 @@ export default function ProjectDetails({ formData, updateFields }) {
           required
           rows={5}
         />
-        {errors.projectDescription && <div className={styles.errorMessage}>{errors.projectDescription}</div>}
+        {errors.projectDescription && <div className="mt-1.5 text-xs text-status-err">{errors.projectDescription}</div>}
       </div>
     </div>
   );
-} 
+}

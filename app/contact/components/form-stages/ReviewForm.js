@@ -1,8 +1,6 @@
 'use client';
-import styles from '../EstimateForm.module.css';
 
 export default function ReviewForm({ formData }) {
-  // Helper function to display budget in a readable format
   const formatBudget = (budgetCode) => {
     const budgetMap = {
       'under50k': 'Under ₹50,000',
@@ -16,7 +14,6 @@ export default function ReviewForm({ formData }) {
     return budgetMap[budgetCode] || budgetCode;
   };
 
-  // Helper function to format Google Ads budget
   const formatAdsBudget = (budgetCode) => {
     const adsBudgetMap = {
       '10k-25k': '₹10,000 - ₹25,000 per month',
@@ -29,7 +26,6 @@ export default function ReviewForm({ formData }) {
     return adsBudgetMap[budgetCode] || budgetCode;
   };
 
-  // Helper function to display timeline in a readable format
   const formatTimeline = (timelineCode) => {
     const timelineMap = {
       'asap': 'As soon as possible',
@@ -42,7 +38,6 @@ export default function ReviewForm({ formData }) {
     return timelineMap[timelineCode] || timelineCode;
   };
 
-  // Helper function to display service type in a readable format
   const formatServiceType = (serviceCode) => {
     const serviceMap = {
       'portfolio': 'Portfolio',
@@ -57,7 +52,6 @@ export default function ReviewForm({ formData }) {
     return serviceMap[serviceCode] || serviceCode;
   };
 
-  // Format delivery timeframe
   const formatDeliveryTimeframe = (timeframeCode) => {
     const timeframeMap = {
       '1month': 'Less than 1 month',
@@ -69,7 +63,6 @@ export default function ReviewForm({ formData }) {
     return timeframeMap[timeframeCode] || timeframeCode;
   };
 
-  // Format page count
   const formatPageCount = (countCode) => {
     const countMap = {
       '1-5': '1-5 pages (Basic)',
@@ -81,38 +74,48 @@ export default function ReviewForm({ formData }) {
     return countMap[countCode] || countCode;
   };
 
+  const sectionClass = 'rounded-xl bg-recessed border border-line p-5 space-y-3';
+  const headingClass = 'font-display text-base font-bold text-loud pb-2 border-b border-line';
+  const rowClass = 'flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 text-sm';
+  const keyClass = 'sm:w-44 shrink-0 text-ink-muted font-medium';
+  const valClass = 'text-ink-main font-medium break-words';
+
   return (
-    <div className={styles.formStage}>
-      <h2 className={styles.stageTitle}>Review Your Information</h2>
-      <p>Please review your information before submitting the estimate request.</p>
-      
-      <div className={styles.reviewSection}>
-        <h3>Personal Information</h3>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Name:</span>
-          <span className={styles.reviewValue}>{formData.name}</span>
+    <div className="space-y-5">
+      <div>
+        <h2 className="font-display text-2xl font-bold text-ink-main mb-2">Review Your Information</h2>
+        <p className="text-sm text-ink-secondary">
+          Please review your information before submitting the estimate request.
+        </p>
+      </div>
+
+      <div className={sectionClass}>
+        <h3 className={headingClass}>Personal Information</h3>
+        <div className={rowClass}>
+          <span className={keyClass}>Name:</span>
+          <span className={valClass}>{formData.name}</span>
         </div>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Business Name:</span>
-          <span className={styles.reviewValue}>{formData.businessName || 'Not provided'}</span>
+        <div className={rowClass}>
+          <span className={keyClass}>Business Name:</span>
+          <span className={valClass}>{formData.businessName || 'Not provided'}</span>
         </div>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Email:</span>
-          <span className={styles.reviewValue}>{formData.email}</span>
+        <div className={rowClass}>
+          <span className={keyClass}>Email:</span>
+          <span className={valClass}>{formData.email}</span>
         </div>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Phone:</span>
-          <span className={styles.reviewValue}>{formData.phone || 'Not provided'}</span>
+        <div className={rowClass}>
+          <span className={keyClass}>Phone:</span>
+          <span className={valClass}>{formData.phone || 'Not provided'}</span>
         </div>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Old Website:</span>
-          <span className={styles.reviewValue}>{formData.oldWebsite || 'Not provided'}</span>
+        <div className={rowClass}>
+          <span className={keyClass}>Old Website:</span>
+          <span className={valClass}>{formData.oldWebsite || 'Not provided'}</span>
         </div>
         {formData.socialHandles && formData.socialHandles.length > 0 && formData.socialHandles[0].platform && (
-          <div className={styles.reviewItem}>
-            <span className={styles.reviewLabel}>Social Handles:</span>
-            <div className={styles.reviewValue}>
-              {formData.socialHandles.map((social, index) => 
+          <div className={rowClass}>
+            <span className={keyClass}>Social Handles:</span>
+            <div className={valClass}>
+              {formData.socialHandles.map((social, index) =>
                 social.platform && (
                   <div key={index}>
                     {social.platform}: {social.handle}
@@ -123,106 +126,110 @@ export default function ReviewForm({ formData }) {
           </div>
         )}
       </div>
-      
-      <div className={styles.reviewSection}>
-        <h3>Website Needs</h3>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Design Approach:</span>
-          <span className={styles.reviewValue}>{formatServiceType(formData.websiteDesignApproach)}</span>
+
+      <div className={sectionClass}>
+        <h3 className={headingClass}>Website Needs</h3>
+        <div className={rowClass}>
+          <span className={keyClass}>Design Approach:</span>
+          <span className={valClass}>{formatServiceType(formData.websiteDesignApproach)}</span>
         </div>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Page Count:</span>
-          <span className={styles.reviewValue}>{formatPageCount(formData.pageCount)}</span>
+        <div className={rowClass}>
+          <span className={keyClass}>Page Count:</span>
+          <span className={valClass}>{formatPageCount(formData.pageCount)}</span>
         </div>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Mobile First:</span>
-          <span className={styles.reviewValue}>{formData.mobileFirst ? 'Yes' : 'No'}</span>
+        <div className={rowClass}>
+          <span className={keyClass}>Mobile First:</span>
+          <span className={valClass}>{formData.mobileFirst ? 'Yes' : 'No'}</span>
         </div>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Convert Old Website:</span>
-          <span className={styles.reviewValue}>{formData.convertOldWebsite ? 'Yes' : 'No'}</span>
+        <div className={rowClass}>
+          <span className={keyClass}>Convert Old Website:</span>
+          <span className={valClass}>{formData.convertOldWebsite ? 'Yes' : 'No'}</span>
         </div>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Description:</span>
-          <div className={styles.reviewText}>{formData.websiteDescription}</div>
+        <div className={rowClass}>
+          <span className={keyClass}>Description:</span>
+          <div className="text-ink-secondary leading-relaxed whitespace-pre-wrap break-words">
+            {formData.websiteDescription}
+          </div>
         </div>
       </div>
-      
-      <div className={styles.reviewSection}>
-        <h3>Technical Choices</h3>
+
+      <div className={sectionClass}>
+        <h3 className={headingClass}>Technical Choices</h3>
         {formData.frontendStack && formData.frontendStack.length > 0 && (
-          <div className={styles.reviewItem}>
-            <span className={styles.reviewLabel}>Frontend Stack:</span>
-            <span className={styles.reviewValue}>{formData.frontendStack.join(', ')}</span>
+          <div className={rowClass}>
+            <span className={keyClass}>Frontend Stack:</span>
+            <span className={valClass}>{formData.frontendStack.join(', ')}</span>
           </div>
         )}
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Backend:</span>
-          <span className={styles.reviewValue}>{formData.backend}</span>
+        <div className={rowClass}>
+          <span className={keyClass}>Backend:</span>
+          <span className={valClass}>{formData.backend}</span>
         </div>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Database:</span>
-          <span className={styles.reviewValue}>{formData.database}</span>
+        <div className={rowClass}>
+          <span className={keyClass}>Database:</span>
+          <span className={valClass}>{formData.database}</span>
         </div>
         {formData.integrations && formData.integrations.length > 0 && (
-          <div className={styles.reviewItem}>
-            <span className={styles.reviewLabel}>Integrations:</span>
-            <span className={styles.reviewValue}>{formData.integrations.join(', ')}</span>
+          <div className={rowClass}>
+            <span className={keyClass}>Integrations:</span>
+            <span className={valClass}>{formData.integrations.join(', ')}</span>
           </div>
         )}
         {formData.paymentGateway?.enabled && (
-          <div className={styles.reviewItem}>
-            <span className={styles.reviewLabel}>Payment Gateway:</span>
-            <span className={styles.reviewValue}>{formData.paymentGateway.gateway}</span>
+          <div className={rowClass}>
+            <span className={keyClass}>Payment Gateway:</span>
+            <span className={valClass}>{formData.paymentGateway.gateway}</span>
           </div>
         )}
         {formData.googleAds?.runAds && (
           <>
-            <div className={styles.reviewItem}>
-              <span className={styles.reviewLabel}>Google Ads:</span>
-              <span className={styles.reviewValue}>Yes</span>
+            <div className={rowClass}>
+              <span className={keyClass}>Google Ads:</span>
+              <span className={valClass}>Yes</span>
             </div>
             {formData.googleAds.budget && (
-              <div className={styles.reviewItem}>
-                <span className={styles.reviewLabel}>Ads Budget:</span>
-                <span className={styles.reviewValue}>{formatAdsBudget(formData.googleAds.budget)}</span>
+              <div className={rowClass}>
+                <span className={keyClass}>Ads Budget:</span>
+                <span className={valClass}>{formatAdsBudget(formData.googleAds.budget)}</span>
               </div>
             )}
             {formData.googleAds.keywords && (
-              <div className={styles.reviewItem}>
-                <span className={styles.reviewLabel}>Ads Keywords:</span>
-                <span className={styles.reviewValue}>{formData.googleAds.keywords}</span>
+              <div className={rowClass}>
+                <span className={keyClass}>Ads Keywords:</span>
+                <span className={valClass}>{formData.googleAds.keywords}</span>
               </div>
             )}
-            <div className={styles.reviewItem}>
-              <span className={styles.reviewLabel}>Ads Management:</span>
-              <span className={styles.reviewValue}>{formData.googleAds.needManagement ? 'Yes' : 'No'}</span>
+            <div className={rowClass}>
+              <span className={keyClass}>Ads Management:</span>
+              <span className={valClass}>{formData.googleAds.needManagement ? 'Yes' : 'No'}</span>
             </div>
           </>
         )}
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Delivery Timeframe:</span>
-          <span className={styles.reviewValue}>{formatDeliveryTimeframe(formData.deliveryTimeframe)}</span>
+        <div className={rowClass}>
+          <span className={keyClass}>Delivery Timeframe:</span>
+          <span className={valClass}>{formatDeliveryTimeframe(formData.deliveryTimeframe)}</span>
         </div>
       </div>
-      
-      <div className={styles.reviewSection}>
-        <h3>Budget & Timeline</h3>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Budget Range:</span>
-          <span className={styles.reviewValue}>{formatBudget(formData.budget)}</span>
+
+      <div className={sectionClass}>
+        <h3 className={headingClass}>Budget &amp; Timeline</h3>
+        <div className={rowClass}>
+          <span className={keyClass}>Budget Range:</span>
+          <span className={valClass}>{formatBudget(formData.budget)}</span>
         </div>
-        <div className={styles.reviewItem}>
-          <span className={styles.reviewLabel}>Timeline:</span>
-          <span className={styles.reviewValue}>{formatTimeline(formData.timeline)}</span>
+        <div className={rowClass}>
+          <span className={keyClass}>Timeline:</span>
+          <span className={valClass}>{formatTimeline(formData.timeline)}</span>
         </div>
         {formData.additionalInfo && (
-          <div className={styles.reviewItem}>
-            <span className={styles.reviewLabel}>Additional Information:</span>
-            <div className={styles.reviewText}>{formData.additionalInfo}</div>
+          <div className={rowClass}>
+            <span className={keyClass}>Additional Information:</span>
+            <div className="text-ink-secondary leading-relaxed whitespace-pre-wrap break-words">
+              {formData.additionalInfo}
+            </div>
           </div>
         )}
       </div>
     </div>
   );
-} 
+}

@@ -1,170 +1,89 @@
-'use client';
+"use client";
 
-import { useState, useRef, useEffect } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
-import styles from './Footer.module.css';
-import { FaGithub, FaLinkedin, FaInstagram, FaTwitter } from 'react-icons/fa';
+import Link from "next/link";
+import BrandMark from "./BrandMark";
+import { FaGithub, FaLinkedin, FaInstagram, FaTwitter, FaPhone, FaEnvelope, FaMapMarkerAlt } from "react-icons/fa";
 
 const Footer = () => {
-  const particlesRef = useRef(null);
-
-  // Create and animate particles
-  useEffect(() => {
-    if (!particlesRef.current) return;
-    
-    const canvas = particlesRef.current;
-    const ctx = canvas.getContext('2d');
-    const parentRect = canvas.parentElement.getBoundingClientRect();
-    
-    // Set canvas size to match parent container
-    canvas.width = parentRect.width;
-    canvas.height = parentRect.height;
-    
-    const particles = [];
-    const particleCount = Math.floor(canvas.width / 20); // Responsive particle count
-    
-    // Create particles
-    for (let i = 0; i < particleCount; i++) {
-      particles.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        size: Math.random() * 1 + 0.5,
-        speedX: Math.random() * 0.5 - 0.25,
-        speedY: Math.random() * 0.5 - 0.25,
-        opacity: Math.random() * 0.5 + 0.1
-      });
-    }
-    
-    // Animation function
-    const animate = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
-      // Get current theme (light or dark mode)
-      const isDarkMode = document.documentElement.classList.contains('dark-mode');
-      
-      // Draw particles
-      particles.forEach(particle => {
-        ctx.beginPath();
-        ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
-        ctx.fillStyle = isDarkMode ? 
-          `rgba(0, 215, 255, ${particle.opacity})` : 
-          `rgba(0, 161, 255, ${particle.opacity})`;
-        ctx.fill();
-        
-        // Update position
-        particle.x += particle.speedX;
-        particle.y += particle.speedY;
-        
-        // Wrap around edges
-        if (particle.x < 0) particle.x = canvas.width;
-        if (particle.x > canvas.width) particle.x = 0;
-        if (particle.y < 0) particle.y = canvas.height;
-        if (particle.y > canvas.height) particle.y = 0;
-      });
-      
-      // Draw connecting lines
-      for (let i = 0; i < particles.length; i++) {
-        for (let j = i + 1; j < particles.length; j++) {
-          const dx = particles[i].x - particles[j].x;
-          const dy = particles[i].y - particles[j].y;
-          const distance = Math.sqrt(dx * dx + dy * dy);
-          
-          if (distance < 70) { // Connection distance
-            ctx.beginPath();
-            ctx.moveTo(particles[i].x, particles[i].y);
-            ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.strokeStyle = isDarkMode ? 
-              `rgba(0, 215, 255, ${0.2 * (1 - distance / 70)})` : 
-              `rgba(0, 161, 255, ${0.2 * (1 - distance / 70)})`;
-            ctx.stroke();
-          }
-        }
-      }
-      
-      requestAnimationFrame(animate);
-    };
-    
-    const animationId = requestAnimationFrame(animate);
-    
-    // Handle window resize
-    const handleResize = () => {
-      const parentRect = canvas.parentElement.getBoundingClientRect();
-      canvas.width = parentRect.width;
-      canvas.height = parentRect.height;
-    };
-    
-    window.addEventListener('resize', handleResize);
-    
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      cancelAnimationFrame(animationId);
-    };
-  }, []);
-
   return (
-    <footer className={styles.footer} style={{ position: 'relative', zIndex: 10 }}>
-      <div className={styles.particlesContainer}>
-        <canvas ref={particlesRef} className={styles.particles}></canvas>
-      </div>
-      
-      <div className={styles.container}>
-        <div className={styles.footerTop}>
-          {/* Logo and Tagline */}
-          <div className={styles.brandSection}>
-            <div className={styles.logoWrapper}>
-              <Image 
-                src="/H.ico" 
-                alt="HS Logo" 
-                width={50} 
-                height={50} 
-                className={styles.footerLogo}
-              />
-              <h3 className={styles.brandName}>HS Web Solutions</h3>
-            </div>
-            <p className={styles.tagline}>
-              Transforming ideas into digital excellence
+    <footer className="w-full bg-[#05070c] text-white border-t border-white/10">
+      <div className="w-full px-5 sm:px-8 lg:px-12 xl:px-14 pt-20 pb-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.6fr_0.85fr_0.9fr_1.15fr] gap-12 pb-16 border-b border-white/10">
+          <div className="flex flex-col gap-5">
+            <Link href="/" className="inline-flex items-center gap-3 text-white no-underline w-fit">
+              <BrandMark size={34} />
+              <span className="font-display text-[1.15rem] font-semibold">HS Web Solutions</span>
+            </Link>
+            <p className="text-[0.95rem] text-white/60 leading-relaxed max-w-[340px]">
+              Custom websites, full-stack web applications, and performance marketing built for growing businesses.
             </p>
-            <div className={styles.socialIcons}>
-              <a href="https://github.com" target="_blank" rel="noopener noreferrer" className={styles.socialIcon}>
-                <FaGithub />
-              </a>
-              <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className={styles.socialIcon}>
-                <FaLinkedin />
-              </a>
-              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className={styles.socialIcon}>
-                <FaInstagram />
-              </a>
-              <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className={styles.socialIcon}>
-                <FaTwitter />
-              </a>
+            <div className="flex gap-2.5 mt-1">
+              <a href="https://github.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-white/15 text-white/75 hover:text-loud hover:border-loud transition-colors text-sm"><FaGithub /></a>
+              <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-white/15 text-white/75 hover:text-loud hover:border-loud transition-colors text-sm"><FaLinkedin /></a>
+              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-white/15 text-white/75 hover:text-loud hover:border-loud transition-colors text-sm"><FaInstagram /></a>
+              <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter" className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-white/15 text-white/75 hover:text-loud hover:border-loud transition-colors text-sm"><FaTwitter /></a>
             </div>
           </div>
-          
-          {/* Navigation Links */}
-          <div className={styles.navLinks}>
-            <h4 className={styles.linkTitle}>Quick Links</h4>
-            <ul className={styles.linkList}>
-              <li><Link href="/">Home</Link></li>
-              <li><Link href="/services">Services</Link></li>
-              <li><Link href="/about">About Us</Link></li>
-              <li><Link href="/pricing">Pricing</Link></li>
-              <li><Link href="/blog">Blogs</Link></li>
-              <li><Link href="#estimate" className={styles.estimateLink}>Estimate Project</Link></li>
+
+          <div>
+            <h4 className="text-[0.8rem] font-semibold uppercase tracking-[0.12em] text-white/50 mb-5">
+              Pages
+            </h4>
+            <ul className="flex flex-col gap-3 text-[0.94rem]">
+              <li><Link href="/" className="text-white/75 hover:text-white no-underline">Home</Link></li>
+              <li><Link href="/services" className="text-white/75 hover:text-white no-underline">Services</Link></li>
+              <li><Link href="/about" className="text-white/75 hover:text-white no-underline">About</Link></li>
+              <li><Link href="/pricing" className="text-white/75 hover:text-white no-underline">Pricing</Link></li>
+              <li><Link href="/billings" className="text-white/75 hover:text-white no-underline">Billings</Link></li>
+              <li><Link href="/blog" className="text-white/75 hover:text-white no-underline">Blog</Link></li>
             </ul>
           </div>
+
+          <div>
+            <h4 className="text-[0.8rem] font-semibold uppercase tracking-[0.12em] text-white/50 mb-5">
+              Services
+            </h4>
+            <ul className="flex flex-col gap-3 text-[0.94rem]">
+              <li><Link href="/services" className="text-white/75 hover:text-white no-underline">Web Development</Link></li>
+              <li><Link href="/services" className="text-white/75 hover:text-white no-underline">E-Commerce</Link></li>
+              <li><Link href="/services" className="text-white/75 hover:text-white no-underline">UI/UX Design</Link></li>
+              <li><Link href="/services" className="text-white/75 hover:text-white no-underline">Google Ads</Link></li>
+              <li><Link href="/pricing" className="text-white/75 hover:text-white no-underline">Hosting &amp; Care</Link></li>
+              <li><Link href="/contact" className="text-loud hover:text-white font-semibold no-underline">Get Estimate</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-[0.8rem] font-semibold uppercase tracking-[0.12em] text-white/50 mb-5">
+              Contact
+            </h4>
+            <div className="flex flex-col gap-3.5 text-[0.94rem] text-white/75">
+              <div className="flex items-start gap-3">
+                <FaPhone className="text-loud mt-1 text-xs shrink-0" />
+                <a href="tel:+919942868093" className="text-white/75 hover:text-white no-underline">+91 9942868093</a>
+              </div>
+              <div className="flex items-start gap-3">
+                <FaEnvelope className="text-loud mt-1 text-xs shrink-0" />
+                <a href="mailto:hsg090907.jsr@gmail.com" className="text-white/75 hover:text-white no-underline">hsg090907.jsr@gmail.com</a>
+              </div>
+              <div className="flex items-start gap-3">
+                <FaMapMarkerAlt className="text-loud mt-1 text-xs shrink-0" />
+                <span>Adityapur, Jamshedpur, Jharkhand 831013</span>
+              </div>
+            </div>
+          </div>
         </div>
-        
-        <div className={styles.divider}></div>
-        
-        <div className={styles.footerBottom}>
-          <p className={styles.copyright}>
-            © {new Date().getFullYear()} HS Web Solutions. All rights reserved.
-          </p>
+
+        <div className="pt-8 flex items-center justify-between gap-4 flex-wrap text-[0.84rem] text-white/50">
+          <p>© {new Date().getFullYear()} HS Web Solutions. All rights reserved.</p>
+          <div className="flex gap-6">
+            <Link href="/billings" className="text-white/60 hover:text-white no-underline">Track Proposal</Link>
+            <Link href="/contact" className="text-white/60 hover:text-white no-underline">Contact</Link>
+          </div>
         </div>
       </div>
     </footer>
   );
 };
 
-export default Footer; 
+export default Footer;

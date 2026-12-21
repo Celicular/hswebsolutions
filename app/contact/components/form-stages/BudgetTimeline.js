@@ -1,6 +1,5 @@
 'use client';
 import { useState } from 'react';
-import styles from '../EstimateForm.module.css';
 
 export default function BudgetTimeline({ formData, updateFields }) {
   const [errors, setErrors] = useState({
@@ -10,33 +9,37 @@ export default function BudgetTimeline({ formData, updateFields }) {
 
   const handleBlur = (field) => {
     const newErrors = { ...errors };
-    
+
     if (field === 'budget' && !formData.budget) {
       newErrors.budget = 'Budget range is required';
     } else if (field === 'budget') {
       newErrors.budget = '';
     }
-    
+
     if (field === 'timeline' && !formData.timeline) {
       newErrors.timeline = 'Timeline is required';
     } else if (field === 'timeline') {
       newErrors.timeline = '';
     }
-    
+
     setErrors(newErrors);
   };
 
+  const fieldClass =
+    'w-full rounded-xl bg-recessed border border-line-strong px-4 py-3 text-sm text-ink-main placeholder:text-ink-muted outline-none transition-colors focus:border-loud';
+  const labelClass = 'block text-sm font-medium text-ink-main mb-2';
+
   return (
-    <div className={styles.formStage}>
-      <h2 className={styles.stageTitle}>Budget & Timeline</h2>
-      
-      <div className={styles.formGroup}>
-        <label htmlFor="budget" className={styles.label}>
-          What is your budget range? <span className={styles.required}>*</span>
+    <div className="space-y-5">
+      <h2 className="font-display text-2xl font-bold text-ink-main mb-6">Budget &amp; Timeline</h2>
+
+      <div>
+        <label htmlFor="budget" className={labelClass}>
+          What is your budget range? <span className="text-status-err">*</span>
         </label>
         <select
           id="budget"
-          className={`${styles.select} ${errors.budget ? styles.inputError : ''}`}
+          className={`${fieldClass} ${errors.budget ? 'border-status-err' : ''}`}
           value={formData.budget}
           onChange={(e) => updateFields({ budget: e.target.value })}
           onBlur={() => handleBlur('budget')}
@@ -51,16 +54,16 @@ export default function BudgetTimeline({ formData, updateFields }) {
           <option value="10l+">Above ₹10,00,000</option>
           <option value="undecided">Undecided / Need Consultation</option>
         </select>
-        {errors.budget && <div className={styles.errorMessage}>{errors.budget}</div>}
+        {errors.budget && <div className="mt-1.5 text-xs text-status-err">{errors.budget}</div>}
       </div>
 
-      <div className={styles.formGroup}>
-        <label htmlFor="timeline" className={styles.label}>
-          What is your expected timeline? <span className={styles.required}>*</span>
+      <div>
+        <label htmlFor="timeline" className={labelClass}>
+          What is your expected timeline? <span className="text-status-err">*</span>
         </label>
         <select
           id="timeline"
-          className={`${styles.select} ${errors.timeline ? styles.inputError : ''}`}
+          className={`${fieldClass} ${errors.timeline ? 'border-status-err' : ''}`}
           value={formData.timeline}
           onChange={(e) => updateFields({ timeline: e.target.value })}
           onBlur={() => handleBlur('timeline')}
@@ -74,16 +77,16 @@ export default function BudgetTimeline({ formData, updateFields }) {
           <option value="6months+">More than 6 months</option>
           <option value="flexible">Flexible</option>
         </select>
-        {errors.timeline && <div className={styles.errorMessage}>{errors.timeline}</div>}
+        {errors.timeline && <div className="mt-1.5 text-xs text-status-err">{errors.timeline}</div>}
       </div>
 
-      <div className={styles.formGroup}>
-        <label htmlFor="additionalInfo" className={styles.label}>
+      <div>
+        <label htmlFor="additionalInfo" className={labelClass}>
           Additional Information (Optional)
         </label>
         <textarea
           id="additionalInfo"
-          className={styles.textarea}
+          className={`${fieldClass} min-h-[120px] resize-y`}
           value={formData.additionalInfo}
           onChange={(e) => updateFields({ additionalInfo: e.target.value })}
           placeholder="Is there anything else you'd like to tell us about your project?"
@@ -92,4 +95,4 @@ export default function BudgetTimeline({ formData, updateFields }) {
       </div>
     </div>
   );
-} 
+}

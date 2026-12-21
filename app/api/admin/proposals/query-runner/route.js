@@ -1,22 +1,30 @@
 import { NextResponse } from "next/server";
 import { executeQuery } from "../../../../lib/db";
+import { isAdminAuthorized } from "../../../../lib/auth";
 
-// Whitelist of allowed SQL commands
 const ALLOWED_COMMANDS = [
   "SELECT",
   "CREATE",
   "ALTER",
   "DROP",
-  "SHOW",
   "INSERT",
   "UPDATE",
   "DELETE",
   "TRUNCATE",
+  "WITH",
 ];
 
-const RESTRICTED_TABLES = ["users", "admin_", "system_"];
+const RESTRICTED_TOKENS = ["users", "admin_", "system_", "pg_shadow", "pg_authid"];
 
 export async function POST(request) {
+  const runnerPassword = request.headers.get("x-query-runner-password");
+  const expectedPassword = process.env.QUERY_RUNNER_PASSWORD;
+  const hasPasswordMatch = Boolean(expectedPassword && runnerPassword === expectedPassword);
+
+  if (!isAdminAuthorized(request) && !hasPasswordMatch) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   let trimmedQuery = "";
   try {
     const { query } = await request.json();
@@ -30,15 +38,13 @@ export async function POST(request) {
 
     trimmedQuery = query.trim();
 
-    // Remove SQL comments for validation (but keep original query for execution)
     const queryWithoutComments = trimmedQuery
       .split("\n")
       .filter((line) => !line.trim().startsWith("--"))
       .join("\n")
       .trim();
 
-    // Validate SQL command is allowed
-    const firstCommand = queryWithoutComments.split(/\s+/)[0].toUpperCase();
+    const firstCommand = queryWithoutComments.split(/\s+/)[0]?.toUpperCase() || "";
     if (!ALLOWED_COMMANDS.includes(firstCommand)) {
       return NextResponse.json(
         { error: `Command '${firstCommand}' is not allowed` },
@@ -46,39 +52,35 @@ export async function POST(request) {
       );
     }
 
-    // Check for restricted table operations
-    const queryUpper = trimmedQuery.toUpperCase();
-    for (const table of RESTRICTED_TABLES) {
-      if (queryUpper.includes(table.toUpperCase())) {
+    const queryLower = trimmedQuery.toLowerCase();
+    for (const token of RESTRICTED_TOKENS) {
+      const pattern = new RegExp(`\\b${token}`);
+      if (pattern.test(queryLower)) {
         return NextResponse.json(
-          { error: `Access to table '${table}*' is restricted` },
+          { error: `Access to '${token}*' is restricted` },
           { status: 403 }
         );
       }
     }
 
     const startTime = Date.now();
-
-    // Split queries by semicolon and execute each one
     const queries = trimmedQuery
       .split(";")
       .map((q) => q.trim())
       .filter((q) => q.length > 0);
 
-    let allResults = [];
+    const allResults = [];
     let totalAffectedRows = 0;
 
     for (const singleQuery of queries) {
       const results = await executeQueryWithTimeout(singleQuery, 30000);
-      allResults.push(results);
+      allResults.push(Array.from(results));
       if (results.affectedRows) {
         totalAffectedRows += results.affectedRows;
       }
     }
 
     const executionTime = ((Date.now() - startTime) / 1000).toFixed(2);
-
-    // Log to audit trail
     await logQueryExecution(trimmedQuery, "success", executionTime);
 
     return NextResponse.json(
@@ -92,23 +94,20 @@ export async function POST(request) {
       { status: 200 }
     );
   } catch (error) {
-    console.error("Query runner error:", error);
-
-    // Log to audit trail
+    console.error("Query runner error:", error.message);
     await logQueryExecution(trimmedQuery, "error", error.message);
 
     return NextResponse.json(
       {
         success: false,
         error: "Query execution failed",
-        message: error.message.substring(0, 200),
+        message: String(error.message || "").substring(0, 200),
       },
       { status: 500 }
     );
   }
 }
 
-// Execute query with timeout
 function executeQueryWithTimeout(query, timeout) {
   return Promise.race([
     executeQuery({ query, values: [] }),
@@ -118,28 +117,14 @@ function executeQueryWithTimeout(query, timeout) {
   ]);
 }
 
-// Log query execution for audit trail
 async function logQueryExecution(query, status, details) {
   try {
-    const timestamp = new Date().toISOString();
-    const logQuery = `
-      INSERT INTO query_execution_log 
-      (query_text, status, details, executed_at)
-      VALUES (?, ?, ?, ?)
-    `;
-
-    // Note: This requires a query_execution_log table to exist
-    // If it doesn't, the log will silently fail
-    try {
-      await executeQuery({
-        query: logQuery,
-        values: [query.substring(0, 500), status, details, timestamp],
-      });
-    } catch (e) {
-      // Silently fail if log table doesn't exist
-      console.warn("Query log table not found, skipping audit log");
-    }
-  } catch (error) {
-    console.error("Error logging query execution:", error);
-  }
+    await executeQuery({
+      query: `
+        INSERT INTO query_execution_log (query_text, status, details)
+        VALUES ($1, $2, $3)
+      `,
+      values: [query.substring(0, 500), status, String(details || "").substring(0, 500)],
+    });
+  } catch {}
 }

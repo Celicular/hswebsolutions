@@ -1,28 +1,25 @@
-'use client';
+"use client";
 
-import { useState, useEffect, Suspense } from 'react';
-import styles from '../page.module.css';
-import PricingHero from './PricingHero';
-import HostingPlans from './HostingPlans';
-import TechnologyTiers from './TechnologyTiers';
-import Integrations from './Integrations';
-import SupportAndMaintenance from './SupportAndMaintenance';
-import PricingCTA from './PricingCTA';
-import Loading from './Loading';
+import { useState, useEffect, Suspense } from "react";
+import PricingHero from "./PricingHero";
+import HostingPlans from "./HostingPlans";
+import TechnologyTiers from "./TechnologyTiers";
+import Integrations from "./Integrations";
+import SupportAndMaintenance from "./SupportAndMaintenance";
+import PricingCTA from "./PricingCTA";
+import Loading from "./Loading";
 
 export default function PricingContent() {
   const [mounted, setMounted] = useState(false);
 
-  // Handle initial mounting
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Render a loading state until client-side code has executed
   if (!mounted) {
     return (
-      <div className={styles.loading}>
-        <div className={styles.loadingSpinner}></div>
+      <div className="min-h-screen flex items-center justify-center bg-main">
+        <div className="h-9 w-9 animate-spin rounded-full border-3 border-line-strong border-t-loud" />
       </div>
     );
   }
@@ -37,4 +34,4 @@ export default function PricingContent() {
       <PricingCTA />
     </Suspense>
   );
-} 
+}

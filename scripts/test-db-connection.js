@@ -1,32 +1,25 @@
-import mysql from 'mysql2/promise';
-import dotenv from 'dotenv';
+require("dotenv").config({ path: ".env.local" });
+const { Pool } = require("pg");
 
-// Load environment variables
-dotenv.config({ path: '.env.local' });
+async function main() {
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false },
+  });
 
-async function testDBConnection() {
   try {
-    const connection = await mysql.createConnection({
-      host: process.env.DB_HOST,
-      port: parseInt(process.env.DB_PORT, 10),
-      user: process.env.DB_USER,
-      password: process.env.DB_PASS,
-      database: process.env.DB_NAME,
-      ssl: process.env.NODE_ENV === 'production' ? {
-        rejectUnauthorized: true
-      } : undefined
-    });
-
-    console.log('Successfully connected to the database!');
-    console.log(`Host: ${process.env.DB_HOST}`);
-    console.log(`Port: ${process.env.DB_PORT}`);
-    console.log(`Database: ${process.env.DB_NAME}`);
-
-    await connection.end();
-  } catch (error) {
-    console.error('Error connecting to the database:', error);
-    process.exit(1);
+    const res = await pool.query("SELECT current_database() AS db, current_user AS usr, version()");
+    console.log("Connected:", res.rows[0].db, "|", res.rows[0].usr);
+    const tables = await pool.query(
+      "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name"
+    );
+    console.log("Tables:", tables.rows.map((r) => r.table_name));
+  } finally {
+    await pool.end();
   }
 }
 
-testDBConnection();
+main().catch((err) => {
+  console.error("DB test failed:", err.message);
+  process.exit(1);
+});

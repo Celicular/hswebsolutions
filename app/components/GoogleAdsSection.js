@@ -1,381 +1,207 @@
-'use client';
+"use client";
 
-import React, { useRef, useEffect } from 'react';
-import { motion, useAnimation } from 'framer-motion';
-import { useInView } from 'react-intersection-observer';
-import styles from './GoogleAdsSection.module.css';
-import { FaGoogle, FaArrowRight, FaChartLine, FaCog, FaMousePointer, FaBrain, FaLaptopCode } from 'react-icons/fa';
+import { useState } from "react";
+import Link from "next/link";
+import {
+  FaGoogle,
+  FaArrowRight,
+  FaMousePointer,
+  FaChartLine,
+  FaCog,
+  FaBrain,
+  FaLaptopCode,
+} from "react-icons/fa";
+import SectionTitle from "./SectionTitle";
+
+const campaigns = [
+  {
+    id: "search",
+    label: "Local Search",
+    code: "SAMPLE // 01",
+    summary: "High-intent search ads aimed at ready-to-call customers within your service radius.",
+    metrics: [
+      { k: "Sample CTR", v: "4.8%" },
+      { k: "Conv. Rate", v: "12.3%" },
+      { k: "Score", v: "78 / 100" },
+    ],
+    keywords: ["web development near me", "business website design", "custom web app"],
+    bars: [42, 56, 63, 71, 68, 78, 84],
+  },
+  {
+    id: "leads",
+    label: "Lead Gen",
+    code: "SAMPLE // 02",
+    summary: "Dedicated landing pages paired with call tracking and form conversion optimization.",
+    metrics: [
+      { k: "Sample CTR", v: "3.9%" },
+      { k: "Conv. Rate", v: "8.7%" },
+      { k: "Score", v: "71 / 100" },
+    ],
+    keywords: ["IT consulting quote", "CRM integration service", "portal development"],
+    bars: [35, 48, 52, 60, 65, 69, 74],
+  },
+  {
+    id: "ecom",
+    label: "E-Commerce",
+    code: "SAMPLE // 03",
+    summary: "Shopping and remarketing funnels structured to recover carts and scale ROAS.",
+    metrics: [
+      { k: "Sample CTR", v: "5.2%" },
+      { k: "Conv. Rate", v: "15.1%" },
+      { k: "Score", v: "92 / 100" },
+    ],
+    keywords: ["online store build", "ecommerce checkout", "product catalog ads"],
+    bars: [50, 62, 70, 79, 86, 90, 96],
+  },
+];
+
+const features = [
+  { icon: <FaMousePointer />, text: "Precision keyword & location targeting" },
+  { icon: <FaChartLine />, text: "Ongoing bid & waste-spend pruning" },
+  { icon: <FaCog />, text: "Clean GA4 & form conversion tracking" },
+  { icon: <FaBrain />, text: "Smart budget pacing & A/B ad copy" },
+  { icon: <FaLaptopCode />, text: "Dedicated high-speed landing pages" },
+];
 
 const GoogleAdsSection = () => {
-  const controls = useAnimation();
-  const { ref, inView } = useInView({
-    triggerOnce: true,
-    threshold: 0.1
-  });
-
-  const cardsRef = useRef(null);
-
-  useEffect(() => {
-    if (inView) {
-      controls.start('visible');
-    }
-  }, [controls, inView]);
-
-  useEffect(() => {
-    if (!cardsRef.current) return;
-    
-    const handleMouseMove = (e) => {
-      const cards = cardsRef.current.querySelectorAll(`.${styles.adCard}`);
-      const rect = cardsRef.current.getBoundingClientRect();
-      
-      const mouseX = e.clientX - rect.left;
-      const mouseY = e.clientY - rect.top;
-      
-      cards.forEach((card, index) => {
-        const cardX = card.getBoundingClientRect().left - rect.left + card.offsetWidth / 2;
-        const cardY = card.getBoundingClientRect().top - rect.top + card.offsetHeight / 2;
-        
-        const distX = mouseX - cardX;
-        const distY = mouseY - cardY;
-        
-        const distance = Math.sqrt(distX * distX + distY * distY);
-        const maxDistance = Math.sqrt(rect.width * rect.width + rect.height * rect.height) / 2;
-        
-        const intensity = (1 - Math.min(distance / maxDistance, 1)) * 10;
-        
-        const rotateX = distY * intensity * 0.05;
-        const rotateY = -distX * intensity * 0.05;
-        
-        card.style.transform = `
-          perspective(1000px)
-          rotateX(${rotateX}deg)
-          rotateY(${rotateY}deg)
-          rotateZ(${(index - 1) * 5}deg)
-          translateZ(${intensity * 2}px)
-        `;
-      });
-    };
-    
-    const resetCardPosition = (index) => {
-      return () => {
-        const cards = cardsRef.current.querySelectorAll(`.${styles.adCard}`);
-        if (cards[index]) {
-          cards[index].style.transform = `
-            perspective(1000px)
-            rotate(${(index - 1) * 5}deg)
-            rotateX(0deg)
-            rotateY(0deg)
-            rotateZ(${(index - 1) * 5}deg)
-            translateZ(0px)
-          `;
-        }
-      };
-    };
-    
-    const handleMouseLeave = () => {
-      const cards = cardsRef.current.querySelectorAll(`.${styles.adCard}`);
-      cards.forEach((card, index) => {
-        card.style.transform = `
-          perspective(1000px)
-          rotate(${(index - 1) * 5}deg)
-          rotateX(0deg)
-          rotateY(0deg)
-          rotateZ(${(index - 1) * 5}deg)
-          translateZ(0px)
-        `;
-      });
-    };
-    
-    const cardsElement = cardsRef.current;
-    cardsElement.addEventListener('mousemove', handleMouseMove);
-    cardsElement.addEventListener('mouseleave', handleMouseLeave);
-    
-    // Add individual card event listeners
-    const cards = cardsRef.current.querySelectorAll(`.${styles.adCard}`);
-    const cardListeners = [];
-    
-    cards.forEach((card, index) => {
-      const listener = resetCardPosition(index);
-      card.addEventListener('mouseout', listener);
-      cardListeners.push({ element: card, listener });
-    });
-    
-    return () => {
-      cardsElement.removeEventListener('mousemove', handleMouseMove);
-      cardsElement.removeEventListener('mouseleave', handleMouseLeave);
-      
-      // Clean up individual card listeners
-      cardListeners.forEach(({ element, listener }) => {
-        element.removeEventListener('mouseout', listener);
-      });
-    };
-  }, [inView]);
-
-  // Animation variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2,
-        delayChildren: 0.3
-      }
-    }
-  };
-
-  const titleVariants = {
-    hidden: { opacity: 0, y: -20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.6,
-        ease: "easeOut"
-      }
-    }
-  };
-
-  const cardVariants = {
-    hidden: { opacity: 0, scale: 0.9 },
-    visible: {
-      opacity: 1,
-      scale: 1,
-      transition: {
-        duration: 0.5,
-        ease: "easeOut"
-      }
-    }
-  };
-
-  const contentVariants = {
-    hidden: { opacity: 0, x: 30 },
-    visible: {
-      opacity: 1,
-      x: 0,
-      transition: {
-        duration: 0.6,
-        ease: "easeOut"
-      }
-    }
-  };
-
-  const featureVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: (i) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        delay: 0.3 + i * 0.1,
-        duration: 0.5,
-        ease: "easeOut"
-      }
-    })
-  };
-
-  const buttonVariants = {
-    hidden: { opacity: 0, x: -30 },
-    visible: {
-      opacity: 1,
-      x: 0,
-      transition: {
-        delay: 0.8,
-        duration: 0.5,
-        ease: "easeOut"
-      }
-    },
-    hover: {
-      scale: 1.05,
-      boxShadow: "0 0 20px rgba(5, 169, 244, 0.8)",
-      transition: {
-        duration: 0.3,
-        ease: "easeInOut",
-        repeat: Infinity,
-        repeatType: "reverse"
-      }
-    }
-  };
-
-  const features = [
-    { id: 1, icon: <FaMousePointer />, text: "Precision Targeting" },
-    { id: 2, icon: <FaChartLine />, text: "Performance Optimization" },
-    { id: 3, icon: <FaCog />, text: "Conversion Tracking" },
-    { id: 4, icon: <FaBrain />, text: "Smart Bidding & Budget Control" },
-    { id: 5, icon: <FaLaptopCode />, text: "Custom Landing Page Integration" }
-  ];
+  const [activeId, setActiveId] = useState("search");
+  const current = campaigns.find((c) => c.id === activeId) || campaigns[0];
 
   return (
-    <section className={styles.googleAdsSection} ref={ref}>
-      <div className={styles.backgroundEffects}>
-        <div className={styles.gradientMesh}></div>
-        <div className={styles.particles}></div>
-      </div>
-      
-      <div className={styles.container}>
-        <motion.div 
-          className={styles.logoWrapper}
-          initial={{ opacity: 0, y: -50 }}
-          animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: -50 }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
-        >
-          <div className={styles.floatingLogo}>
-            <FaGoogle />
-          </div>
-        </motion.div>
-        
-        <motion.div 
-          className={styles.sectionHeader}
-          variants={titleVariants}
-          initial="hidden"
-          animate={inView ? "visible" : "hidden"}
-        >
-          <h2 className={styles.sectionTitle}>
-            Accelerate Your Growth with Google Ads
-          </h2>
-          <p className={styles.sectionSubtitle}>
-            Smart advertising solutions that deliver real-time traffic and measurable ROI.
-          </p>
-        </motion.div>
-        
-        <div className={styles.contentWrapper}>
-          <motion.div 
-            className={styles.adCardsWrapper}
-            ref={cardsRef}
-            variants={containerVariants}
-            initial="hidden"
-            animate={controls}
-          >
-            <motion.div 
-              className={`${styles.adCard} ${styles.adCard1}`}
-              variants={cardVariants}
-            >
-              <div className={styles.adCardInner}>
-                <div className={styles.adHeader}>
-                  <div className={styles.adCampaign}>Campaign: Summer Sale</div>
-                  <div className={styles.adStats}>
-                    <span className={styles.adStat}>CTR: 4.8%</span>
-                    <span className={styles.adStat}>Conv: 12.3%</span>
-                  </div>
-                </div>
-                <div className={styles.adContent}>
-                  <div className={styles.adKeywords}>
-                    <div className={styles.keyword}>web development</div>
-                    <div className={styles.keyword}>+mobile app</div>
-                    <div className={styles.keyword}>+digital marketing</div>
-                  </div>
-                  <div className={styles.adPerformance}>
-                    <div className={styles.performanceBar}>
-                      <div className={styles.performanceFill} style={{width: '78%'}}></div>
-                    </div>
-                    <div className={styles.performanceLabel}>Performance: Excellent</div>
-                  </div>
-                </div>
+    <section className="bg-main-alt border-t border-line py-20 lg:py-24">
+      <div className="max-w-[1200px] mx-auto px-6">
+        <SectionTitle
+          index="08 / Performance Marketing"
+          title="Drive qualified traffic with Google Ads"
+          subtitle="A fast website works even harder with targeted acquisition. We structure campaigns, conversion tracking, and landing pages together."
+          center
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-7 rounded-2xl bg-accent border border-line shadow-soft p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-5">
+              <div className="flex items-center gap-2.5 text-sm font-semibold text-ink-main">
+                <FaGoogle className="text-loud text-base" />
+                <span>Campaign Structure Preview</span>
               </div>
-            </motion.div>
-            
-            <motion.div 
-              className={`${styles.adCard} ${styles.adCard2}`}
-              variants={cardVariants}
+              <span className="font-mono text-xs uppercase tracking-wider text-ink-muted">
+                {current.code}
+              </span>
+            </div>
+
+            <div
+              className="mt-5 inline-flex flex-wrap gap-1.5 rounded-full bg-recessed border border-line p-1"
+              role="tablist"
+              aria-label="Campaign examples"
             >
-              <div className={styles.adCardInner}>
-                <div className={styles.adHeader}>
-                  <div className={styles.adCampaign}>Campaign: Lead Gen</div>
-                  <div className={styles.adStats}>
-                    <span className={styles.adStat}>CTR: 3.9%</span>
-                    <span className={styles.adStat}>Conv: 8.7%</span>
-                  </div>
-                </div>
-                <div className={styles.adContent}>
-                  <div className={styles.adKeywords}>
-                    <div className={styles.keyword}>business solutions</div>
-                    <div className={styles.keyword}>+IT services</div>
-                    <div className={styles.keyword}>+web design</div>
-                  </div>
-                  <div className={styles.adPerformance}>
-                    <div className={styles.performanceBar}>
-                      <div className={styles.performanceFill} style={{width: '65%'}}></div>
-                    </div>
-                    <div className={styles.performanceLabel}>Performance: Good</div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-            
-            <motion.div 
-              className={`${styles.adCard} ${styles.adCard3}`}
-              variants={cardVariants}
-            >
-              <div className={styles.adCardInner}>
-                <div className={styles.adHeader}>
-                  <div className={styles.adCampaign}>Campaign: Ecommerce</div>
-                  <div className={styles.adStats}>
-                    <span className={styles.adStat}>CTR: 5.2%</span>
-                    <span className={styles.adStat}>Conv: 15.1%</span>
-                  </div>
-                </div>
-                <div className={styles.adContent}>
-                  <div className={styles.adKeywords}>
-                    <div className={styles.keyword}>online store</div>
-                    <div className={styles.keyword}>+ecommerce solution</div>
-                    <div className={styles.keyword}>+shopping cart</div>
-                  </div>
-                  <div className={styles.adPerformance}>
-                    <div className={styles.performanceBar}>
-                      <div className={styles.performanceFill} style={{width: '92%'}}></div>
-                    </div>
-                    <div className={styles.performanceLabel}>Performance: Outstanding</div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-          
-          <motion.div 
-            className={styles.contentCard}
-            variants={contentVariants}
-            initial="hidden"
-            animate={controls}
-          >
-            <h3 className={styles.contentTitle}>Boost Visibility. Get Results.</h3>
-            
-            <p className={styles.contentDescription}>
-              Launch precision-targeted campaigns that drive leads, sales, and traffic. 
-              Our Google Ads experts craft and manage powerful ad funnels tailored to 
-              your business goals.
+              {campaigns.map((c) => {
+                const isActive = activeId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveId(c.id)}
+                    className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-loud text-loud-ink shadow-soft"
+                        : "text-ink-muted hover:text-ink-main"
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="mt-5 text-sm sm:text-[15px] leading-relaxed text-ink-secondary">
+              {current.summary}
             </p>
-            
-            <div className={styles.divider}></div>
-            
-            <div className={styles.featuresList}>
-              {features.map((feature, index) => (
-                <motion.div 
-                  key={feature.id}
-                  className={styles.featureItem}
-                  custom={index}
-                  variants={featureVariants}
-                  initial="hidden"
-                  animate={controls}
+
+            <div className="mt-5 grid grid-cols-3 gap-3">
+              {current.metrics.map((m) => (
+                <div
+                  key={m.k}
+                  className="rounded-xl bg-recessed border border-line p-3.5 sm:p-4"
                 >
-                  <div className={styles.featureIcon}>{feature.icon}</div>
-                  <span className={styles.featureText}>{feature.text}</span>
-                </motion.div>
+                  <span className="block font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                    {m.k}
+                  </span>
+                  <strong className="mt-1 block font-display text-lg sm:text-xl font-bold text-ink-main">
+                    {m.v}
+                  </strong>
+                </div>
               ))}
             </div>
-            
-            <motion.button 
-              className={styles.ctaButton}
-              variants={buttonVariants}
-              initial="hidden"
-              animate={controls}
-              whileHover="hover"
+
+            <div className="mt-5 rounded-xl bg-recessed border border-line p-4 sm:p-5">
+              <div className="mb-4 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                <span>Weekly Momentum (Illustrative)</span>
+                <span>W1 - W7</span>
+              </div>
+              <div className="grid grid-cols-7 gap-2.5 sm:gap-3.5 h-36 sm:h-40 items-end pt-2">
+                {current.bars.map((val, i) => {
+                  const isLast = i === current.bars.length - 1;
+                  return (
+                    <div key={i} className="flex h-full flex-col items-center justify-end gap-2">
+                      <span
+                        className={`w-full rounded-t-lg transition-all duration-300 ${
+                          isLast ? "bg-loud" : "bg-accent-2"
+                        }`}
+                        style={{ height: `${val}%` }}
+                      />
+                      <span className="font-mono text-[11px] text-ink-muted">W{i + 1}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              {current.keywords.map((kw) => (
+                <span
+                  key={kw}
+                  className="rounded-full bg-recessed border border-line px-3 py-1 font-mono text-xs text-ink-secondary"
+                >
+                  +{kw}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 flex flex-col items-start">
+            <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-main leading-tight">
+              Boost Visibility. Track Every Rupee.
+            </h3>
+            <p className="mt-4 text-sm sm:text-base leading-relaxed text-ink-secondary">
+              Instead of dumping clicks onto a slow homepage, we pair each ad group with focused landing copy, clear calls to action, and verifiable lead attribution.
+            </p>
+            <ul className="mt-6 w-full space-y-3">
+              {features.map((f) => (
+                <li
+                  key={f.text}
+                  className="flex items-center gap-3.5 text-sm sm:text-[15px] text-ink-secondary"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-loud-soft text-loud text-sm">
+                    {f.icon}
+                  </span>
+                  <span>{f.text}</span>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/contact?service=Google%20Ads"
+              className="mt-8 inline-flex items-center gap-2.5 rounded-full bg-loud hover:bg-loud-hover text-loud-ink font-semibold text-sm px-6 py-3.5 transition-colors"
             >
-              Request Audit
-              <span className={styles.buttonIcon}><FaArrowRight /></span>
-            </motion.button>
-          </motion.div>
+              <span>Request Free Ads Audit</span>
+              <FaArrowRight />
+            </Link>
+          </div>
         </div>
       </div>
     </section>
   );
 };
 
-export default GoogleAdsSection; 
+export default GoogleAdsSection;

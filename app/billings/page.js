@@ -7,7 +7,6 @@ import Invoices from "./components/Invoices";
 import PaymentTerms from "./components/PaymentTerms";
 import SecurityInfo from "./components/SecurityInfo";
 import BillingSupport from "./components/BillingSupport";
-import styles from "./page.module.css";
 
 export const metadata = {
   title: "Payments & Billing - HS Web Solutions",
@@ -17,10 +16,10 @@ export const metadata = {
 
 export default function BillingsPage() {
   return (
-    <div className={styles.container}>
+    <div className="min-h-screen flex flex-col bg-main text-ink-main overflow-x-clip">
       <Navbar />
 
-      <div className={styles.pageContent}>
+      <main className="flex-1 flex flex-col w-full">
         <BillingsHero />
         <ProposalTracker />
         <PaymentMethods />
@@ -28,7 +27,7 @@ export default function BillingsPage() {
         <PaymentTerms />
         <SecurityInfo />
         <BillingSupport />
-      </div>
+      </main>
 
       <Footer />
     </div>

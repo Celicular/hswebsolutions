@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import styles from "./ProposalForm.module.css";
 
 export default function Step1ClientCompanyDetails({
   formData,
@@ -72,9 +71,7 @@ export default function Step1ClientCompanyDetails({
   };
 
   const handlePhoneChange = (value) => {
-    // Remove non-digits
     const digitsOnly = value.replace(/\D/g, "");
-    // Format as you type
     if (digitsOnly.length <= 5) {
       return digitsOnly;
     } else if (digitsOnly.length <= 10) {
@@ -83,26 +80,31 @@ export default function Step1ClientCompanyDetails({
     return `${digitsOnly.slice(0, 5)}-${digitsOnly.slice(5, 10)}`;
   };
 
+  const inputBase =
+    "w-full px-3.5 py-2.5 rounded-lg bg-recessed border border-line-strong text-ink-main placeholder:text-ink-muted text-sm focus:outline-none focus:border-loud transition-colors";
+  const inputErr = "border-status-err focus:border-status-err";
+
   return (
-    <div className={styles.stepContainer}>
-      {/* Client Section */}
-      <div className={styles.formCardSection}>
-        <div className={styles.sectionHeader}>
-          <h3>👤 Client Information</h3>
-          <p>Enter your client's contact details</p>
+    <div className="space-y-6">
+      <div className="bg-main-alt border border-line rounded-2xl p-6">
+        <div className="mb-5 pb-3 border-b border-line">
+          <h3 className="text-lg font-semibold text-ink-main">
+            👤 Client Information
+          </h3>
+          <p className="text-sm text-ink-muted mt-1">
+            Enter your client&apos;s contact details
+          </p>
         </div>
 
-        <div className={styles.inputGrid2}>
-          <div className={styles.inputGroup}>
-            <label className={styles.inputLabel}>
-              Full Name <span className={styles.asterisk}>*</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label className="block text-sm font-medium text-ink-secondary mb-1.5">
+              Full Name <span className="text-status-err">*</span>
             </label>
             <input
               type="text"
-              className={`${styles.modernInput} ${
-                touched.client_name && localErrors.client_name
-                  ? styles.inputError
-                  : ""
+              className={`${inputBase} ${
+                touched.client_name && localErrors.client_name ? inputErr : ""
               }`}
               value={formData.clientName || ""}
               onChange={(e) => {
@@ -112,22 +114,20 @@ export default function Step1ClientCompanyDetails({
               placeholder="John Doe"
             />
             {touched.client_name && localErrors.client_name && (
-              <span className={styles.errorText}>
+              <span className="block text-xs text-status-err mt-1.5">
                 {localErrors.client_name}
               </span>
             )}
           </div>
 
-          <div className={styles.inputGroup}>
-            <label className={styles.inputLabel}>
-              Email <span className={styles.asterisk}>*</span>
+          <div>
+            <label className="block text-sm font-medium text-ink-secondary mb-1.5">
+              Email <span className="text-status-err">*</span>
             </label>
             <input
               type="email"
-              className={`${styles.modernInput} ${
-                touched.client_email && localErrors.client_email
-                  ? styles.inputError
-                  : ""
+              className={`${inputBase} ${
+                touched.client_email && localErrors.client_email ? inputErr : ""
               }`}
               value={formData.clientEmail || ""}
               onChange={(e) => {
@@ -137,22 +137,20 @@ export default function Step1ClientCompanyDetails({
               placeholder="john@example.com"
             />
             {touched.client_email && localErrors.client_email && (
-              <span className={styles.errorText}>
+              <span className="block text-xs text-status-err mt-1.5">
                 {localErrors.client_email}
               </span>
             )}
           </div>
 
-          <div className={styles.inputGroup}>
-            <label className={styles.inputLabel}>
-              Phone <span className={styles.asterisk}>*</span>
+          <div>
+            <label className="block text-sm font-medium text-ink-secondary mb-1.5">
+              Phone <span className="text-status-err">*</span>
             </label>
             <input
               type="tel"
-              className={`${styles.modernInput} ${
-                touched.client_phone && localErrors.client_phone
-                  ? styles.inputError
-                  : ""
+              className={`${inputBase} ${
+                touched.client_phone && localErrors.client_phone ? inputErr : ""
               }`}
               value={formData.clientPhone || ""}
               onChange={(e) => {
@@ -162,7 +160,7 @@ export default function Step1ClientCompanyDetails({
               placeholder="(123) 456-7890"
             />
             {touched.client_phone && localErrors.client_phone && (
-              <span className={styles.errorText}>
+              <span className="block text-xs text-status-err mt-1.5">
                 {localErrors.client_phone}
               </span>
             )}
@@ -170,24 +168,25 @@ export default function Step1ClientCompanyDetails({
         </div>
       </div>
 
-      {/* Company Section */}
-      <div className={styles.formCardSection}>
-        <div className={styles.sectionHeader}>
-          <h3>🏢 Company Information</h3>
-          <p>Tell us about the client's company</p>
+      <div className="bg-main-alt border border-line rounded-2xl p-6">
+        <div className="mb-5 pb-3 border-b border-line">
+          <h3 className="text-lg font-semibold text-ink-main">
+            🏢 Company Information
+          </h3>
+          <p className="text-sm text-ink-muted mt-1">
+            Tell us about the client&apos;s company
+          </p>
         </div>
 
-        <div className={styles.inputGrid2}>
-          <div className={styles.inputGroup}>
-            <label className={styles.inputLabel}>
-              Company Name <span className={styles.asterisk}>*</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label className="block text-sm font-medium text-ink-secondary mb-1.5">
+              Company Name <span className="text-status-err">*</span>
             </label>
             <input
               type="text"
-              className={`${styles.modernInput} ${
-                touched.company_name && localErrors.company_name
-                  ? styles.inputError
-                  : ""
+              className={`${inputBase} ${
+                touched.company_name && localErrors.company_name ? inputErr : ""
               }`}
               value={formData.companyName || ""}
               onChange={(e) => {
@@ -197,21 +196,21 @@ export default function Step1ClientCompanyDetails({
               placeholder="ABC Corporation"
             />
             {touched.company_name && localErrors.company_name && (
-              <span className={styles.errorText}>
+              <span className="block text-xs text-status-err mt-1.5">
                 {localErrors.company_name}
               </span>
             )}
           </div>
 
-          <div className={styles.inputGroup}>
-            <label className={styles.inputLabel}>
-              Email <span className={styles.asterisk}>*</span>
+          <div>
+            <label className="block text-sm font-medium text-ink-secondary mb-1.5">
+              Email <span className="text-status-err">*</span>
             </label>
             <input
               type="email"
-              className={`${styles.modernInput} ${
+              className={`${inputBase} ${
                 touched.company_email && localErrors.company_email
-                  ? styles.inputError
+                  ? inputErr
                   : ""
               }`}
               value={formData.companyEmail || ""}
@@ -222,21 +221,21 @@ export default function Step1ClientCompanyDetails({
               placeholder="contact@company.com"
             />
             {touched.company_email && localErrors.company_email && (
-              <span className={styles.errorText}>
+              <span className="block text-xs text-status-err mt-1.5">
                 {localErrors.company_email}
               </span>
             )}
           </div>
 
-          <div className={styles.inputGroup}>
-            <label className={styles.inputLabel}>
-              Phone <span className={styles.asterisk}>*</span>
+          <div>
+            <label className="block text-sm font-medium text-ink-secondary mb-1.5">
+              Phone <span className="text-status-err">*</span>
             </label>
             <input
               type="tel"
-              className={`${styles.modernInput} ${
+              className={`${inputBase} ${
                 touched.company_phone && localErrors.company_phone
-                  ? styles.inputError
+                  ? inputErr
                   : ""
               }`}
               value={formData.companyPhone || ""}
@@ -247,20 +246,22 @@ export default function Step1ClientCompanyDetails({
               placeholder="(123) 456-7890"
             />
             {touched.company_phone && localErrors.company_phone && (
-              <span className={styles.errorText}>
+              <span className="block text-xs text-status-err mt-1.5">
                 {localErrors.company_phone}
               </span>
             )}
           </div>
 
-          <div className={styles.inputGroup}>
-            <label className={styles.inputLabel}>
+          <div>
+            <label className="block text-sm font-medium text-ink-secondary mb-1.5">
               Old Website URL{" "}
-              <span className={styles.optionalBadge}>(Optional)</span>
+              <span className="text-xs font-normal text-ink-muted">
+                (Optional)
+              </span>
             </label>
             <input
               type="url"
-              className={styles.modernInput}
+              className={inputBase}
               value={formData.oldWebsiteUrl || ""}
               onChange={(e) => updateFields({ oldWebsiteUrl: e.target.value })}
               placeholder="https://example.com"

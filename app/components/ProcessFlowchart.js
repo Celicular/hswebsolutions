@@ -1,269 +1,126 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useRef } from 'react';
-import { motion, useAnimation } from 'framer-motion';
-import { useInView } from 'react-intersection-observer';
-import styles from './ProcessFlowchart.module.css';
-import { FaClipboardList, FaPencilRuler, FaCode, FaVial, FaRocket } from 'react-icons/fa';
+import { useState } from "react";
+import { FaClipboardList, FaPencilRuler, FaCode, FaVial, FaRocket, FaCheck } from "react-icons/fa";
+import SectionTitle from "./SectionTitle";
 
 const processSteps = [
   {
     id: 1,
-    title: 'Planning',
+    step: "01",
+    title: "Planning",
     icon: <FaClipboardList />,
-    description: 'We gather requirements, define project scope, and create a detailed roadmap.',
-    details: 'This includes market research, competitor analysis, user personas, sitemap creation, and content planning.'
+    description:
+      "We define goals, sitemap, timeline, and scope before writing a single line of code.",
+    deliverables: ["Project roadmap", "Page structure & sitemap", "Fixed milestone estimate"],
   },
   {
     id: 2,
-    title: 'Design',
+    step: "02",
+    title: "Design",
     icon: <FaPencilRuler />,
-    description: 'We create wireframes and design mockups that align with your brand.',
-    details: 'Our designers craft modern, user-friendly interfaces with responsive layouts, typography, color schemes, and visual elements.'
+    description:
+      "We craft clean layouts, readable typography, and mobile-first views tailored to your brand.",
+    deliverables: ["Desktop & mobile layouts", "Visual style system", "Review & feedback pass"],
   },
   {
     id: 3,
-    title: 'Development',
+    step: "03",
+    title: "Development",
     icon: <FaCode />,
-    description: 'We transform designs into functional code using modern technologies.',
-    details: 'Our developers use clean, efficient code to build your site with optimized performance, security, and SEO in mind.'
+    description:
+      "We build the frontend, backend APIs, CMS, and integrations using modern frameworks.",
+    deliverables: ["Next.js / React frontend", "Forms, database & checkout", "Live staging preview"],
   },
   {
     id: 4,
-    title: 'Testing',
+    step: "04",
+    title: "Testing",
     icon: <FaVial />,
-    description: 'We thoroughly test every aspect to ensure quality and performance.',
-    details: 'This includes cross-browser testing, responsive design verification, performance optimization, security audits, and accessibility checks.'
+    description:
+      "We check every screen size, speed metric, form validation, and SEO tag before launch.",
+    deliverables: ["Cross-device testing", "Speed optimization", "Security & link review"],
   },
   {
     id: 5,
-    title: 'Deployment',
+    step: "05",
+    title: "Deployment",
     icon: <FaRocket />,
-    description: 'We launch your website and provide ongoing support.',
-    details: 'After deployment, we offer maintenance, monitoring, updates, and content management assistance to keep your site running smoothly.'
-  }
+    description:
+      "We launch your site cleanly with SSL, analytics, backups, and ongoing care options.",
+    deliverables: ["Production deployment", "Search Console & GA4", "Post-launch support"],
+  },
 ];
 
 const ProcessFlowchart = () => {
-  const [activeStep, setActiveStep] = useState(null);
-  const [isMobile, setIsMobile] = useState(false);
-  const sectionRef = useRef(null);
-  const lineRef = useRef(null);
-  const controls = useAnimation();
-  const [ref, inView] = useInView({
-    triggerOnce: true, // Only trigger once for better performance
-    threshold: 0.1
-  });
-  
-  const hasDrawnLine = useRef(false);
-
-  // Check if mobile on mount and when window resizes, but with debounce for better performance
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    
-    // Initial check
-    checkMobile();
-    
-    // Debounced resize handler
-    let resizeTimer;
-    const handleResize = () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        checkMobile();
-        if (inView && hasDrawnLine.current) {
-          // Redraw line if already visible and resized
-          animateConnectingLine();
-        }
-      }, 150); // Debounce resize events
-    };
-    
-    window.addEventListener('resize', handleResize);
-    
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      clearTimeout(resizeTimer);
-    };
-  }, [inView]);
-
-  // Handle click on step
-  const handleStepClick = (id) => {
-    setActiveStep(prevActiveStep => prevActiveStep === id ? null : id);
-  };
-
-  // Handle animations when section comes into view
-  useEffect(() => {
-    if (inView) {
-      controls.start('visible');
-      
-      // Small delay to ensure DOM is ready
-      const timer = setTimeout(() => {
-        if (!hasDrawnLine.current) {
-          animateConnectingLine();
-        }
-      }, 300);
-      
-      return () => clearTimeout(timer);
-    }
-  }, [controls, inView, isMobile]);
-
-  // Animate connecting line between steps with optimizations
-  const animateConnectingLine = () => {
-    if (!lineRef.current || !sectionRef.current) return;
-    
-    const line = lineRef.current;
-    const container = sectionRef.current;
-    
-    // Get steps with reduced DOM queries
-    const steps = container.querySelectorAll(`.${styles.step}`);
-    if (steps.length < 2) return;
-    
-    const firstStep = steps[0];
-    const lastStep = steps[steps.length - 1];
-    
-    if (isMobile) {
-      // Calculate the total height based on the positions of the first and last steps
-      const firstRect = firstStep.getBoundingClientRect();
-      const lastRect = lastStep.getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
-      
-      const totalHeight = lastRect.bottom - firstRect.top + 60; // Add padding
-      
-      // Position the line with fewer style changes for better performance
-      line.style.cssText = `
-        top: ${firstRect.top - containerRect.top + 20}px;
-        height: 0;
-        transition: none;
-      `;
-      
-      // Use requestAnimationFrame for smoother animation
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          line.style.transition = 'height 1.5s ease-out';
-          line.style.height = `${totalHeight}px`;
-          hasDrawnLine.current = true;
-        }, 50);
-      });
-    } else {
-      // Horizontal line (desktop)
-      const firstRect = firstStep.getBoundingClientRect();
-      const lastRect = lastStep.getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
-      
-      const totalWidth = lastRect.right - firstRect.left + 40; // Add padding
-      
-      // Batch style changes
-      line.style.cssText = `
-        left: ${firstRect.left - containerRect.left - 20}px;
-        width: 0;
-        transition: none;
-      `;
-      
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          line.style.transition = 'width 1.5s ease-out';
-          line.style.width = `${totalWidth}px`;
-          hasDrawnLine.current = true;
-        }, 50);
-      });
-    }
-  };
-
-  // Optimized variants for framer-motion animations
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1 // Reduced stagger time
-      }
-    }
-  };
-
-  const stepVariants = {
-    hidden: { opacity: 0, y: 20 }, // Reduced motion
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.4, // Shorter animation
-        ease: "easeOut"
-      }
-    }
-  };
-
-  // Use memo for step details to prevent unnecessary rerenders
-  const renderStepDetails = (step) => {
-    if (activeStep !== step.id) return null;
-    
-    return (
-      <motion.div 
-        className={styles.stepDetails}
-        initial={{ opacity: 0, height: 0 }}
-        animate={{ opacity: 1, height: 'auto' }}
-        exit={{ opacity: 0, height: 0 }}
-        transition={{ duration: 0.3 }}
-      >
-        {step.details}
-      </motion.div>
-    );
-  };
+  const [activeId, setActiveId] = useState(1);
+  const current = processSteps.find((s) => s.id === activeId) || processSteps[0];
 
   return (
-    <section className={styles.processSection} ref={sectionRef}>
-      {/* Background elements */}
-      <div className={styles.backgroundElements}>
-        <div className={styles.bgCircle} style={{ top: '8%', left: '12%' }}></div>
-        <div className={styles.bgSquare} style={{ bottom: '15%', right: '5%' }}></div>
-        <div className={styles.bgCircle} style={{ bottom: '30%', left: '20%' }}></div>
-        <div className={styles.bgDots}></div>
-      </div>
-      
-      <div className={styles.container}>
-        <h2 className={styles.sectionTitle}>How We Build Websites</h2>
-        <p className={styles.introText}>
-          Every website we build follows a proven, transparent process tailored for quality and results.
-        </p>
-        
-        <div 
-          className={`${styles.flowchartContainer} ${isMobile ? styles.vertical : styles.horizontal}`}
-          ref={(el) => { if (el) sectionRef.current = el; ref(el); }}
-        >
-          {/* Connecting line */}
-          <div 
-            className={`${styles.connectingLine} ${isMobile ? styles.verticalLine : styles.horizontalLine}`}
-            ref={lineRef}
-          ></div>
-          
-          <motion.div 
-            className={styles.stepsContainer}
-            variants={containerVariants}
-            initial="hidden"
-            animate={controls}
-          >
-            {processSteps.map((step) => (
-              <motion.div 
+    <section className="border-t border-b border-line bg-main-alt py-22">
+      <div className="mx-auto max-w-[1200px] px-6">
+        <SectionTitle
+          index="Our Process"
+          title="How we build websites"
+          subtitle="Five clear stages from initial planning to launch, with regular previews so you always know what is next."
+          center
+        />
+
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {processSteps.map((step) => {
+            const active = step.id === activeId;
+            return (
+              <button
                 key={step.id}
-                className={`${styles.step} ${activeStep === step.id ? styles.active : ''}`}
-                variants={stepVariants}
-                onClick={() => handleStepClick(step.id)}
-                whileTap={{ scale: 0.98 }}
-                style={{ willChange: 'transform, box-shadow' }}
+                type="button"
+                className={`flex flex-col gap-2.5 rounded-2xl border bg-accent p-5 text-left transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 ${
+                  active
+                    ? "border-loud shadow-soft"
+                    : "border-line hover:border-line-strong"
+                }`}
+                onClick={() => setActiveId(step.id)}
               >
-                <div className={styles.stepNumber}>{step.id}</div>
-                <div className={styles.stepIcon}>{step.icon}</div>
-                <h3 className={styles.stepTitle}>{step.title}</h3>
-                <p className={styles.stepDescription}>{step.description}</p>
-                
-                {renderStepDetails(step)}
-              </motion.div>
+                <div className="mb-1 flex items-center justify-between">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-loud-soft text-[0.95rem] text-loud">
+                    {step.icon}
+                  </span>
+                  <span
+                    className={`font-mono text-[0.78rem] font-semibold ${
+                      active ? "text-loud" : "text-ink-muted"
+                    }`}
+                  >
+                    {step.step}
+                  </span>
+                </div>
+                <h3 className="text-[1.06rem] font-semibold text-ink-main">{step.title}</h3>
+                <p className="text-[0.85rem] leading-relaxed text-ink-muted">{step.description}</p>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-line bg-accent p-6 shadow-soft md:flex-row md:items-center md:gap-8 md:p-8">
+          <div className="max-w-[520px]">
+            <span className="text-xs font-semibold uppercase tracking-[0.08em] text-loud">
+              Stage {current.step}
+            </span>
+            <h3 className="mt-1 mb-1.5 text-[1.35rem] font-semibold text-ink-main">
+              {current.title}
+            </h3>
+            <p className="text-[0.92rem] leading-relaxed text-ink-muted">{current.description}</p>
+          </div>
+          <ul className="flex min-w-[240px] list-none flex-col gap-2">
+            {current.deliverables.map((item) => (
+              <li key={item} className="flex items-center gap-2.5 text-[0.9rem] text-ink-secondary">
+                <FaCheck className="shrink-0 text-xs text-loud" />
+                <span>{item}</span>
+              </li>
             ))}
-          </motion.div>
+          </ul>
         </div>
       </div>
     </section>
   );
 };
 
-export default ProcessFlowchart; 
+export default ProcessFlowchart;

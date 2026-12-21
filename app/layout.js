@@ -1,12 +1,18 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { config } from "@fortawesome/fontawesome-svg-core";
 import "@fortawesome/fontawesome-svg-core/styles.css";
 import "./globals.css";
-import "./proposals-global.css";
-import "./utils/fontawesome"; // Import FontAwesome config
+import "./utils/fontawesome";
+import SmoothScroll from "./components/SmoothScroll";
+import ScrollProgress from "./components/ScrollProgress";
 
-// Tell Font Awesome to skip adding the CSS automatically since it's being imported above
 config.autoAddCss = false;
+
+const displayFont = Bricolage_Grotesque({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+});
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -18,23 +24,20 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#05070c",
+};
+
 export const metadata = {
-  title: "HS Web Solutions",
-  description: "Professional web development services",
+  title: "HS Web Solutions — Web Engineering & Digital Systems",
+  description: "Custom web development, Next.js applications, e-commerce platforms, and performance marketing built for growing businesses.",
   metadataBase: new URL("https://hswebsolution.onrender.com"),
   icons: {
     icon: "/H.ico",
     shortcut: "/H.ico",
     apple: "/H.ico",
-  },
-  viewport: {
-    width: "device-width",
-    initialScale: 1.0,
-    maximumScale: 1.0,
-    userScalable: false,
-  },
-  verification: {
-    google: "google-site-verification-code",
   },
   robots: {
     index: true,
@@ -48,8 +51,8 @@ export const metadata = {
     },
   },
   openGraph: {
-    title: "HS Web Solutions",
-    description: "Professional web development services",
+    title: "HS Web Solutions — Web Engineering & Digital Systems",
+    description: "Custom web development, Next.js applications, e-commerce platforms, and performance marketing built for growing businesses.",
     url: "https://hswebsolution.onrender.com",
     siteName: "HS Web Solutions",
     images: [
@@ -64,34 +67,34 @@ export const metadata = {
   },
 };
 
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('lightMode');
+    var isLight = saved === null ? true : saved === 'true';
+    document.documentElement.classList.toggle('light-mode', isLight);
+    document.documentElement.classList.toggle('dark-mode', !isLight);
+  } catch (e) {
+    document.documentElement.classList.add('light-mode');
+  }
+})();
+`;
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="light-mode" suppressHydrationWarning>
       <head>
-        <meta
-          name="viewport"
-          content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-        />
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#673AB7" />
-        <link rel="apple-touch-icon" href="/images/icon-192.png" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              if ('serviceWorker' in navigator) {
-                window.addEventListener('load', function() {
-                  navigator.serviceWorker.register('/sw.js');
-                });
-              }
-            `,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable}`}
+        className={`${displayFont.variable} ${geistSans.variable} ${geistMono.variable}`}
         suppressHydrationWarning
       >
-        {children}
+        <SmoothScroll>
+          <ScrollProgress />
+          {children}
+        </SmoothScroll>
       </body>
     </html>
   );

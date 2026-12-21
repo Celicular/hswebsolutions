@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { executeQuery } from "../../../lib/db";
 import { logProposalAction } from "../../../lib/proposal-utils-server";
+import { isAdminAuthorized } from "../../../lib/auth";
 
 export async function GET(request, { params: paramsPromise }) {
   try {
     const { id } = await paramsPromise;
 
-    // Validate proposal ID format
     if (!id || !/^PROP\d{4}$/.test(id)) {
       return NextResponse.json(
         { error: "Invalid proposal ID format" },
@@ -14,13 +14,8 @@ export async function GET(request, { params: paramsPromise }) {
       );
     }
 
-    // Fetch proposal
     const proposals = await executeQuery({
-      query: `
-        SELECT * FROM proposals
-        WHERE proposal_id = ?
-        LIMIT 1
-      `,
+      query: "SELECT * FROM proposals WHERE proposal_id = $1 LIMIT 1",
       values: [id],
     });
 
@@ -31,35 +26,24 @@ export async function GET(request, { params: paramsPromise }) {
       );
     }
 
-    const proposal = proposals[0];
-
-    // Parse JSON fields
-    if (proposal.milestones && typeof proposal.milestones === "string") {
+    const proposal = { ...proposals[0] };
+    proposal.total_amount = Number(proposal.total_amount);
+    if (typeof proposal.milestones === "string") {
       proposal.milestones = JSON.parse(proposal.milestones);
+    } else if (!proposal.milestones) {
+      proposal.milestones = [];
     }
 
-    // Update viewed timestamp if not already set
     if (!proposal.viewed_at) {
       await executeQuery({
-        query: `
-          UPDATE proposals
-          SET viewed_at = NOW(), status = 'viewed'
-          WHERE proposal_id = ?
-        `,
+        query: "UPDATE proposals SET viewed_at = NOW(), status = 'viewed', updated_at = NOW() WHERE proposal_id = $1",
         values: [id],
       });
-
-      // Log the view action
       await logProposalAction(id, "viewed_by_client", null);
     }
 
-    // Fetch payment history
     const payments = await executeQuery({
-      query: `
-        SELECT * FROM proposal_payments
-        WHERE proposal_id = ?
-        ORDER BY created_at DESC
-      `,
+      query: "SELECT * FROM proposal_payments WHERE proposal_id = $1 ORDER BY created_at DESC",
       values: [id],
     });
 
@@ -68,7 +52,7 @@ export async function GET(request, { params: paramsPromise }) {
         success: true,
         data: {
           ...proposal,
-          payments: payments || [],
+          payments: payments.map((p) => ({ ...p, amount: Number(p.amount) })),
         },
       },
       { status: 200 }
@@ -83,10 +67,13 @@ export async function GET(request, { params: paramsPromise }) {
 }
 
 export async function DELETE(request, { params: paramsPromise }) {
+  if (!isAdminAuthorized(request)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { id } = await paramsPromise;
 
-    // Validate proposal ID format
     if (!id || !/^PROP\d{4}$/.test(id)) {
       return NextResponse.json(
         { error: "Invalid proposal ID format" },
@@ -94,13 +81,11 @@ export async function DELETE(request, { params: paramsPromise }) {
       );
     }
 
-    // Delete proposal (cascade deletes payments and audit logs due to foreign keys)
     await executeQuery({
-      query: `DELETE FROM proposals WHERE proposal_id = ?`,
+      query: "DELETE FROM proposals WHERE proposal_id = $1",
       values: [id],
     });
 
-    // Log the deletion action
     await logProposalAction(id, "deleted_by_admin", null);
 
     return NextResponse.json(

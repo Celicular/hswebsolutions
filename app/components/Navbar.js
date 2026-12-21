@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import styles from "./Navbar.module.css";
+import { usePathname, useRouter } from "next/navigation";
+import BrandMark from "./BrandMark";
 import {
   FaMoon,
   FaSun,
@@ -11,107 +11,64 @@ import {
   FaEnvelope,
   FaMapMarkerAlt,
   FaTimes,
+  FaArrowRight,
+  FaBars,
 } from "react-icons/fa";
 
+const navItems = [
+  { href: "/services", label: "Services" },
+  { href: "/about", label: "About" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/billings", label: "Billings" },
+  { href: "/blog", label: "Blog" },
+];
+
+const darkHeroRoutes = ["/", "/services", "/about", "/pricing", "/billings", "/blog", "/contact", "/contact/get-estimate"];
+
 export default function Navbar() {
-  const [lightMode, setLightMode] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+  const isHome = darkHeroRoutes.includes(pathname) || pathname?.startsWith("/blog/");
+  const [lightMode, setLightMode] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [formData, setFormData] = useState({ name: "", email: "", mobile: "" });
+  const [formErrors, setFormErrors] = useState({ name: "", email: "", mobile: "" });
 
-  // Form state
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    mobile: "",
-  });
-
-  const [formErrors, setFormErrors] = useState({
-    name: "",
-    email: "",
-    mobile: "",
-  });
-
-  const [formSubmitted, setFormSubmitted] = useState(false);
-
-  // Handle theme switching
   useEffect(() => {
-    setMounted(true);
-    // Check for saved theme preference or system preference
-    const savedTheme = localStorage.getItem("lightMode");
-    const prefersLight =
-      window.matchMedia &&
-      window.matchMedia("(prefers-color-scheme: light)").matches;
-
-    // Set light mode if explicitly saved as true or if user prefers light and no saved preference
-    const isLight =
-      savedTheme === "true" || (savedTheme === null && prefersLight);
-
+    const isLight = !document.documentElement.classList.contains("dark-mode");
     setLightMode(isLight);
-    document.documentElement.classList.toggle("light-mode", isLight);
 
-    // Make sure dark-mode is also toggled correctly
-    document.documentElement.classList.toggle("dark-mode", !isLight);
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
 
-    // Listen for system theme changes
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: light)");
-    const handleChange = (e) => {
-      if (localStorage.getItem("lightMode") === null) {
-        setLightMode(e.matches);
-        document.documentElement.classList.toggle("light-mode", e.matches);
-        document.documentElement.classList.toggle("dark-mode", !e.matches);
-      }
+    window.openContactSidebar = () => {
+      setSidebarOpen(true);
+      document.body.style.overflow = "hidden";
     };
 
-    mediaQuery.addEventListener("change", handleChange);
-
-    // Expose the toggleSidebar function globally
-    if (typeof window !== "undefined") {
-      window.openContactSidebar = () => {
-        setSidebarOpen(true);
-        document.body.style.overflow = "hidden";
-      };
-    }
-
     return () => {
-      mediaQuery.removeEventListener("change", handleChange);
-      // Clean up global function
-      if (typeof window !== "undefined") {
-        delete window.openContactSidebar;
-      }
+      window.removeEventListener("scroll", onScroll);
+      document.body.style.overflow = "";
+      delete window.openContactSidebar;
     };
   }, []);
 
   const toggleTheme = () => {
-    const newMode = !lightMode;
-    setLightMode(newMode);
-
-    // Save to localStorage
-    localStorage.setItem("lightMode", String(newMode));
-
-    // Update document classes
-    document.documentElement.classList.toggle("light-mode", newMode);
-    document.documentElement.classList.toggle("dark-mode", !newMode);
-
-    // Force recreate particles if the function exists
-    if (window.createAnimatedBackgroundParticles) {
-      window.createAnimatedBackgroundParticles();
-    }
-
-    // Dispatch a custom event for theme change detection
-    document.dispatchEvent(
-      new CustomEvent("themeChanged", { detail: { lightMode: newMode } })
-    );
+    const next = !lightMode;
+    setLightMode(next);
+    localStorage.setItem("lightMode", String(next));
+    document.documentElement.classList.toggle("light-mode", next);
+    document.documentElement.classList.toggle("dark-mode", !next);
+    document.dispatchEvent(new CustomEvent("themeChanged", { detail: { lightMode: next } }));
   };
 
-  const toggleSidebar = () => {
-    setSidebarOpen(!sidebarOpen);
-
-    // Prevent scrolling when sidebar is open
-    if (!sidebarOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+  const openSidebar = () => {
+    setMobileOpen(false);
+    setSidebarOpen(true);
+    document.body.style.overflow = "hidden";
   };
 
   const closeSidebar = () => {
@@ -119,391 +76,308 @@ export default function Navbar() {
     document.body.style.overflow = "";
   };
 
-  const toggleMobileMenu = () => {
-    document.body.classList.toggle("mobile-menu-open");
-    if (document.body.classList.contains("mobile-menu-open")) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+  const toggleMobile = () => {
+    const next = !mobileOpen;
+    setMobileOpen(next);
+    document.body.style.overflow = next ? "hidden" : "";
   };
 
-  // Handle form input changes
+  const closeMobile = () => {
+    setMobileOpen(false);
+    document.body.style.overflow = "";
+  };
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      [name]: value,
-    });
-
-    // Clear error when user types
+    setFormData((prev) => ({ ...prev, [name]: value }));
     if (formErrors[name]) {
-      setFormErrors({
-        ...formErrors,
-        [name]: "",
-      });
+      setFormErrors((prev) => ({ ...prev, [name]: "" }));
     }
   };
 
-  // Validate form
   const validateForm = () => {
     let valid = true;
-    const newErrors = { name: "", email: "", mobile: "" };
-
-    // Validate name
+    const errors = { name: "", email: "", mobile: "" };
     if (!formData.name.trim()) {
-      newErrors.name = "Name is required";
+      errors.name = "Name is required";
       valid = false;
     }
-
-    // Validate email
-    if (!formData.email.trim()) {
-      newErrors.email = "Email is required";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      errors.email = "Enter a valid email";
       valid = false;
-    } else {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email)) {
-        newErrors.email = "Invalid email format";
-        valid = false;
-      }
     }
-
-    // Validate mobile
-    if (!formData.mobile.trim()) {
-      newErrors.mobile = "Mobile number is required";
+    if (!/^[0-9]{10,12}$/.test(formData.mobile.replace(/[^0-9]/g, ""))) {
+      errors.mobile = "Enter 10-12 digits";
       valid = false;
-    } else {
-      const mobileRegex = /^[0-9]{10,12}$/;
-      if (!mobileRegex.test(formData.mobile.replace(/[^0-9]/g, ""))) {
-        newErrors.mobile = "Mobile number should be 10-12 digits";
-        valid = false;
-      }
     }
-
-    setFormErrors(newErrors);
+    setFormErrors(errors);
     return valid;
   };
 
-  // Handle form submission
   const handleSubmit = (e) => {
     e.preventDefault();
-
-    if (validateForm()) {
-      // Close the sidebar
-      closeSidebar();
-
-      // Build URL with form data parameters
-      const queryParams = new URLSearchParams({
-        name: formData.name,
-        email: formData.email,
-        mobile: formData.mobile,
-      }).toString();
-
-      // Redirect to contact page with form data
-      window.location.href = `/contact?${queryParams}`;
-    }
+    if (!validateForm()) return;
+    closeSidebar();
+    const qs = new URLSearchParams({
+      name: formData.name,
+      email: formData.email,
+      mobile: formData.mobile,
+    }).toString();
+    router.push(`/contact?${qs}`);
   };
 
-  if (!mounted) {
-    return null;
-  }
+  const darkBar = isHome || !lightMode;
+  const transparentTop = isHome && !scrolled;
 
   return (
     <>
-      {/* Navbar */}
-      <nav className={styles.navbar}>
-        <div className={styles.navLeft}>
-          <div className={styles.logo}>
-            <Image
-              src="/H.ico"
-              alt="HS Logo"
-              width={39}
-              height={39}
-              priority
-              className={styles.logoImage}
-            />
+      <header
+        className={`fixed top-0 left-0 right-0 z-[100] transition-colors duration-250 ${
+          transparentTop
+            ? "bg-transparent border-b border-white/10"
+            : darkBar
+            ? "bg-[#05070c] border-b border-white/12"
+            : "bg-white border-b border-black/10"
+        }`}
+      >
+        <div className="w-full px-5 sm:px-8 lg:px-12 xl:px-14 h-20 flex items-center justify-between gap-8">
+          <Link href="/" className="inline-flex items-center gap-3 shrink-0 no-underline" onClick={closeMobile}>
+            <BrandMark size={34} />
+            <span
+              className={`font-display text-[1.08rem] font-semibold tracking-tight ${
+                darkBar ? "text-white" : "text-[#090b0f]"
+              }`}
+            >
+              HS Web Solutions
+            </span>
+          </Link>
+
+          <nav className="hidden md:flex items-center gap-9 lg:gap-11" aria-label="Main navigation">
+            {navItems.map((item) => {
+              const active = pathname?.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`text-[0.9rem] font-medium transition-colors no-underline ${
+                    darkBar
+                      ? active
+                        ? "text-white"
+                        : "text-white/75 hover:text-white"
+                      : active
+                      ? "text-[#090b0f]"
+                      : "text-[#5b6370] hover:text-[#090b0f]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              className={`w-9 h-9 inline-flex items-center justify-center rounded-full border text-[0.82rem] transition-colors ${
+                darkBar
+                  ? "border-white/20 text-white/80 hover:text-white hover:border-white/45"
+                  : "border-black/15 text-[#272d38] hover:text-[#090b0f] hover:border-black/35"
+              }`}
+              onClick={toggleTheme}
+              aria-label={lightMode ? "Switch to dark mode" : "Switch to light mode"}
+              title={lightMode ? "Dark mode" : "Light mode"}
+            >
+              {lightMode ? <FaMoon /> : <FaSun />}
+            </button>
+            <button
+              type="button"
+              className={`hidden sm:inline-flex w-9 h-9 items-center justify-center rounded-full border text-[0.82rem] transition-colors ${
+                darkBar
+                  ? "border-white/20 text-white/80 hover:text-white hover:border-white/45"
+                  : "border-black/15 text-[#272d38] hover:text-[#090b0f] hover:border-black/35"
+              }`}
+              onClick={openSidebar}
+              aria-label="Quick contact"
+              title="Quick contact"
+            >
+              <FaPhone />
+            </button>
+            <Link
+              href="/contact"
+              className={`hidden sm:inline-flex items-center px-6 py-2.5 rounded-full text-[0.85rem] font-semibold transition-colors whitespace-nowrap no-underline ${
+                darkBar
+                  ? "bg-white text-[#05070c] hover:bg-loud hover:text-[#041009]"
+                  : "bg-[#05070c] text-white hover:bg-loud hover:text-[#041009]"
+              }`}
+            >
+              Get a free estimate
+            </Link>
+            <button
+              type="button"
+              className={`md:hidden w-9 h-9 inline-flex items-center justify-center rounded-full border text-[0.9rem] ${
+                darkBar ? "border-white/25 text-white" : "border-black/20 text-[#090b0f]"
+              }`}
+              onClick={toggleMobile}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileOpen}
+            >
+              {mobileOpen ? <FaTimes /> : <FaBars />}
+            </button>
           </div>
-          <h2 className={styles.brandName}>HS Web Solutions</h2>
         </div>
+      </header>
 
-        <div className={styles.navCenter}>
-          <Link href="/" className={styles.navLink}>
-            Home
-          </Link>
-          <Link href="/services" className={styles.navLink}>
-            Services
-          </Link>
-          <Link href="/about" className={styles.navLink}>
-            About Us
-          </Link>
-          <Link href="/pricing" className={styles.navLink}>
-            Pricing
-          </Link>
-          <Link href="/billings" className={styles.navLink}>
-            Billings
-          </Link>
-          <Link href="/blog" className={styles.navLink}>
-            Blogs
-          </Link>
-          <Link href="/contact" className={styles.navLink}>
-            Contact
-          </Link>
-          <Link href="/contact" className={styles.estimateButton}>
-            Estimate Project →
-          </Link>
-        </div>
-
-        <div className={styles.navRight}>
+      <div
+        className={`fixed top-0 right-0 bottom-0 w-[min(340px,88vw)] bg-[#05070c] border-l border-white/12 z-[200] flex flex-col transition-transform duration-250 ease-out shadow-elev ${
+          mobileOpen ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        <div className="flex items-center justify-between px-6 py-5 border-b border-white/12">
+          <div className="inline-flex items-center gap-3">
+            <BrandMark size={30} />
+            <span className="font-display text-[1rem] font-semibold text-white">HS Web Solutions</span>
+          </div>
           <button
-            className={styles.iconButton}
-            onClick={toggleTheme}
-            aria-label="Toggle light mode"
+            type="button"
+            className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-white/20 text-white/80"
+            onClick={closeMobile}
+            aria-label="Close menu"
           >
-            {lightMode ? <FaMoon /> : <FaSun />}
-          </button>
-          <button
-            className={styles.iconButton}
-            onClick={toggleSidebar}
-            aria-label="Contact information"
-          >
-            <FaPhone />
+            <FaTimes />
           </button>
         </div>
-
-        {/* Mobile menu button */}
-        <div className={styles.mobileMenuButton}>
-          <button
-            className={styles.iconButton}
-            onClick={toggleTheme}
-            aria-label="Toggle light mode"
+        <div className="flex flex-col p-6 gap-1.5">
+          {navItems.map((item) => {
+            const active = pathname?.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`px-4 py-3.5 rounded-xl text-[1.05rem] font-medium no-underline ${
+                  active ? "bg-white/12 text-white" : "text-white/75 hover:bg-white/6 hover:text-white"
+                }`}
+                onClick={closeMobile}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+          <Link
+            href="/contact"
+            className="mt-5 flex items-center justify-center gap-2 px-5 py-3.5 bg-loud text-[#041009] font-semibold rounded-full no-underline"
+            onClick={closeMobile}
           >
-            {lightMode ? <FaMoon /> : <FaSun />}
-          </button>
-          <button
-            className={styles.iconButton}
-            onClick={toggleSidebar}
-            aria-label="Contact information"
-          >
-            <FaPhone />
-          </button>
-          <button
-            className={styles.hamburger}
-            onClick={toggleMobileMenu}
-            aria-label="Menu"
-          >
-            <span></span>
-            <span></span>
-            <span></span>
-          </button>
+            <span>Get a free estimate</span>
+            <FaArrowRight className="text-xs" />
+          </Link>
         </div>
-      </nav>
-
-      {/* Mobile Menu */}
-      <div className={styles.mobileMenu}>
-        <div className={styles.mobileMenuHeader}>
-          <Image
-            src="/H.ico"
-            alt="HS Logo"
-            width={31}
-            height={31}
-            className={styles.mobileMenuLogo}
-          />
-          <span>HS Web Solutions</span>
-        </div>
-        <Link
-          href="/"
-          className={styles.mobileNavLink}
-          onClick={toggleMobileMenu}
-        >
-          Home
-        </Link>
-        <Link
-          href="/services"
-          className={styles.mobileNavLink}
-          onClick={toggleMobileMenu}
-        >
-          Services
-        </Link>
-        <Link
-          href="/about"
-          className={styles.mobileNavLink}
-          onClick={toggleMobileMenu}
-        >
-          About Us
-        </Link>
-        <Link
-          href="/pricing"
-          className={styles.mobileNavLink}
-          onClick={toggleMobileMenu}
-        >
-          Pricing
-        </Link>
-        <Link
-          href="/billings"
-          className={styles.mobileNavLink}
-          onClick={toggleMobileMenu}
-        >
-          Billings
-        </Link>
-        <Link
-          href="/blog"
-          className={styles.mobileNavLink}
-          onClick={toggleMobileMenu}
-        >
-          Blogs
-        </Link>
-        <Link
-          href="/contact"
-          className={styles.mobileNavLink}
-          onClick={toggleMobileMenu}
-        >
-          Contact
-        </Link>
-        <Link
-          href="/contact"
-          className={styles.mobileEstimateButton}
-          onClick={toggleMobileMenu}
-        >
-          Estimate Project →
-        </Link>
       </div>
 
-      {/* Contact Sidebar */}
-      <div className={`${styles.sidebar} ${sidebarOpen ? styles.open : ""}`}>
-        <button
-          className={styles.closeButton}
-          onClick={toggleSidebar}
-          aria-label="Close sidebar"
-        >
-          <FaTimes />
-        </button>
-        <div className={styles.sidebarContent}>
-          <div className={styles.sidebarHeader}>
-            <Image
-              src="/H.ico"
-              alt="HS Logo"
-              width={39}
-              height={39}
-              className={styles.sidebarLogo}
-            />
-            <h2>Contact Us</h2>
-          </div>
+      <aside
+        className={`fixed top-0 right-0 bottom-0 w-[min(420px,92vw)] bg-main border-l border-line z-[210] transition-transform duration-250 ease-out flex flex-col shadow-elev ${
+          sidebarOpen ? "translate-x-0" : "translate-x-full"
+        }`}
+        aria-hidden={!sidebarOpen}
+      >
+        <div className="flex items-center justify-between px-7 py-5 border-b border-line">
+          <span className="font-display text-[1.1rem] font-semibold text-ink-main">Quick Contact</span>
+          <button
+            type="button"
+            className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-line text-ink-secondary hover:text-ink-main"
+            onClick={closeSidebar}
+            aria-label="Close drawer"
+          >
+            <FaTimes />
+          </button>
+        </div>
 
-          {/* Contact Form */}
-          <form className={styles.contactForm} onSubmit={handleSubmit}>
-            <h3 className={styles.formTitle}>Get in Touch</h3>
-
-            <div className={styles.formGroup}>
-              <label htmlFor="name" className={styles.formLabel}>
-                Your Name
+        <div className="p-7 overflow-y-auto flex-1">
+          <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+            <p className="text-[0.94rem] text-ink-muted leading-relaxed">
+              Leave your details and jump straight into the project estimator.
+            </p>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="nav-name" className="text-[0.82rem] font-medium text-ink-secondary">
+                Name
               </label>
               <input
                 type="text"
-                id="name"
+                id="nav-name"
                 name="name"
-                className={styles.formInput}
+                className="px-4 py-3 bg-recessed border border-line-strong rounded-lg text-ink-main text-[0.94rem] focus:outline-none focus:border-loud"
                 value={formData.name}
                 onChange={handleInputChange}
-                placeholder="Enter your name"
+                placeholder="Your full name"
               />
-              {formErrors.name && (
-                <p className={styles.formError}>{formErrors.name}</p>
-              )}
+              {formErrors.name && <span className="text-xs text-status-err">{formErrors.name}</span>}
             </div>
-
-            <div className={styles.formGroup}>
-              <label htmlFor="email" className={styles.formLabel}>
-                Email Address
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="nav-email" className="text-[0.82rem] font-medium text-ink-secondary">
+                Email
               </label>
               <input
                 type="email"
-                id="email"
+                id="nav-email"
                 name="email"
-                className={styles.formInput}
+                className="px-4 py-3 bg-recessed border border-line-strong rounded-lg text-ink-main text-[0.94rem] focus:outline-none focus:border-loud"
                 value={formData.email}
                 onChange={handleInputChange}
-                placeholder="Enter your email"
+                placeholder="you@company.com"
               />
-              {formErrors.email && (
-                <p className={styles.formError}>{formErrors.email}</p>
-              )}
+              {formErrors.email && <span className="text-xs text-status-err">{formErrors.email}</span>}
             </div>
-
-            <div className={styles.formGroup}>
-              <label htmlFor="mobile" className={styles.formLabel}>
-                Mobile Number
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="nav-mobile" className="text-[0.82rem] font-medium text-ink-secondary">
+                Phone
               </label>
               <input
                 type="tel"
-                id="mobile"
+                id="nav-mobile"
                 name="mobile"
-                className={styles.formInput}
+                className="px-4 py-3 bg-recessed border border-line-strong rounded-lg text-ink-main text-[0.94rem] focus:outline-none focus:border-loud"
                 value={formData.mobile}
                 onChange={handleInputChange}
-                placeholder="Enter your mobile number"
+                placeholder="10-digit mobile number"
               />
-              {formErrors.mobile && (
-                <p className={styles.formError}>{formErrors.mobile}</p>
-              )}
+              {formErrors.mobile && <span className="text-xs text-status-err">{formErrors.mobile}</span>}
             </div>
-
-            <button type="submit" className={styles.submitButton}>
-              {formSubmitted ? "Thanks for contacting!" : "Send Message"}
+            <button
+              type="submit"
+              className="mt-2 inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-loud text-[#041009] border-0 rounded-full font-semibold text-[0.94rem] hover:bg-loud-hover"
+            >
+              <span>Continue to Estimate</span>
+              <FaArrowRight className="text-xs" />
             </button>
           </form>
 
-          <div className={styles.divider}></div>
+          <div className="h-px bg-line my-7" />
 
-          <h3 className={styles.formTitle}>Contact Information</h3>
-          <div className={styles.contactItem}>
-            <FaPhone />
-            <span>+91 9942868093</span>
-          </div>
-          <div className={styles.contactItem}>
-            <FaEnvelope />
-            <span>hsg090907.jsr@gmail.com</span>
-          </div>
-          <div className={styles.contactItem}>
-            <FaMapMarkerAlt />
-            <span>
-              Adityapur, Jamshedpur
-              <br />
-              Jharkhand 831013, India
-            </span>
-          </div>
-
-          <div className={styles.businessHours}>
-            <h4>Business Hours</h4>
-            <p>
-              Monday - Friday: 9AM - 5PM
-              <br />
-              Saturday & Sunday: Closed
-            </p>
-          </div>
-
-          <div className={styles.mapContainer}>
-            <iframe
-              src={`https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3678.615154595861!2d86.16426066270446!3d22.77965911349691!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39f5e4ba54d9a46d%3A0x943c1e78c8462838!2sAdharshila%20Tower!5e0!3m2!1sen!2sin!4v1746120762203!5m2!1sen!2sin${
-                lightMode ? "" : "&style=dark"
-              }`}
-              width="100%"
-              height="200"
-              style={{ border: 0 }}
-              allowFullScreen=""
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              title="Adharshila Tower"
-              className={!lightMode ? styles.darkModeMap : ""}
-            ></iframe>
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-3 text-[0.92rem] text-ink-secondary">
+              <FaPhone className="text-loud shrink-0" />
+              <span>+91 9942868093</span>
+            </div>
+            <div className="flex items-center gap-3 text-[0.92rem] text-ink-secondary">
+              <FaEnvelope className="text-loud shrink-0" />
+              <span>hsg090907.jsr@gmail.com</span>
+            </div>
+            <div className="flex items-center gap-3 text-[0.92rem] text-ink-secondary">
+              <FaMapMarkerAlt className="text-loud shrink-0" />
+              <span>Adityapur, Jamshedpur, Jharkhand 831013</span>
+            </div>
           </div>
         </div>
-      </div>
+      </aside>
 
-      {/* Overlay for when sidebar is open */}
-      <div
-        className={`${styles.overlay} ${sidebarOpen ? styles.active : ""}`}
-        onClick={closeSidebar}
-      ></div>
+      {(sidebarOpen || mobileOpen) && (
+        <div
+          className="fixed inset-0 bg-black/65 z-[150]"
+          onClick={() => {
+            closeSidebar();
+            closeMobile();
+          }}
+        />
+      )}
     </>
   );
 }

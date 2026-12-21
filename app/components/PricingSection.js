@@ -1,243 +1,183 @@
-'use client';
+"use client";
 
-import { useState, useRef, useEffect } from 'react';
-import { motion, useAnimation, useInView } from 'framer-motion';
-import { FaCheck, FaInfoCircle } from 'react-icons/fa';
-import styles from './PricingSection.module.css';
+import { useState } from "react";
+import Link from "next/link";
+import { FaCheck, FaInfoCircle, FaArrowRight } from "react-icons/fa";
+import SectionTitle from "./SectionTitle";
 
-// Tooltip content for technical terms
 const tooltipContent = {
-  cms: "Content Management System - software that allows you to create, manage, and modify content on your website without specialized technical knowledge.",
-  responsive: "Your website will adapt perfectly to all devices - desktops, tablets, and mobile phones.",
-  seo: "Search Engine Optimization - techniques that help your website rank higher in search engine results.",
-  crm: "Customer Relationship Management - systems that help you manage customer data and interactions."
+  cms: "Content Management System — edit pages, posts, or inventory without touching code.",
+  responsive: "Fluid layouts engineered to work smoothly across phones, tablets, and desktops.",
+  crm: "Customer Relationship Management — route leads and client histories into one workflow.",
 };
+
+const plans = [
+  {
+    id: "starter",
+    tier: "TIER 01 · BASIC",
+    name: "Starter",
+    price: "25,000",
+    currency: "₹",
+    stack: "HTML / CSS / JS / Responsive Grid",
+    note: "Best for small businesses launching a fast, credible online presence.",
+    cta: "Start With Starter",
+    features: [
+      { label: "Up to 5 structured pages" },
+      { label: "Responsive mobile-first layout", tip: "responsive" },
+      { label: "Validated contact & inquiry form" },
+      { label: "Technical SEO baseline" },
+      { label: "Social & maps integration" },
+    ],
+  },
+  {
+    id: "professional",
+    tier: "TIER 02 · RECOMMENDED",
+    name: "Professional",
+    price: "45,000",
+    currency: "₹",
+    featured: true,
+    stack: "React.js · Next.js · Node.js · SQL",
+    note: "Ideal for growing teams needing dynamic pages, CMS, or e-commerce.",
+    cta: "Select Professional",
+    features: [
+      { label: "Dynamic web application (up to 10 pages)" },
+      { label: "Custom CMS & admin controls", tip: "cms" },
+      { label: "E-commerce & Razorpay checkout ready" },
+      { label: "Performance & Core Web Vitals tuning" },
+      { label: "3 months post-launch support" },
+    ],
+  },
+  {
+    id: "custom",
+    tier: "TIER 03 · ENTERPRISE",
+    name: "Custom Solution",
+    price: "Custom Quote",
+    stack: "Full-Stack · Cloud APIs · Automation",
+    note: "For portals, multi-role workflows, custom billing, or complex integrations.",
+    cta: "Request Custom Scope",
+    features: [
+      { label: "Architecture tailored to your workflow" },
+      { label: "CRM & third-party API integrations", tip: "crm" },
+      { label: "Role-based auth & security controls" },
+      { label: "Custom invoicing & proposal systems" },
+      { label: "Priority SLA & maintenance retainer" },
+    ],
+  },
+];
 
 const PricingSection = ({ id }) => {
   const [activeTooltip, setActiveTooltip] = useState(null);
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: false, threshold: 0.1 });
-  const controls = useAnimation();
-  
-  useEffect(() => {
-    if (isInView) {
-      controls.start("visible");
-    }
-  }, [isInView, controls]);
-  
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2,
-        delayChildren: 0.3
-      }
-    }
-  };
-  
-  const itemVariants = {
-    hidden: { 
-      y: 20,
-      opacity: 0 
-    },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        duration: 0.5,
-        ease: "easeOut"
-      }
-    }
-  };
-  
-  const handleTooltipToggle = (term) => {
-    if (activeTooltip === term) {
-      setActiveTooltip(null);
-    } else {
-      setActiveTooltip(term);
-    }
-  };
-  
+
   return (
-    <section className={styles.pricingSection} ref={ref} id={id}>
-      <div className={styles.backgroundElements}>
-        <div className={styles.bgCircle} style={{ top: '10%', left: '5%' }}></div>
-        <div className={styles.bgSquare} style={{ top: '60%', right: '8%' }}></div>
-        <div className={styles.bgCircle} style={{ bottom: '10%', left: '15%' }}></div>
-        <div className={styles.bgDots}></div>
-      </div>
-      
-      <div className={styles.container}>
-        <motion.div 
-          className={styles.sectionHeader}
-          initial="hidden"
-          animate={controls}
-          variants={itemVariants}
-        >
-          <h2 className={styles.sectionTitle}>Transparent Pricing Plans</h2>
-          <p className={styles.sectionSubtitle}>
-            Choose a plan that works best for your business needs. All our packages include responsive design, 
-            performance optimization, and ongoing support. Not sure which plan is right for you? Contact us for a custom solution.
-          </p>
-        </motion.div>
-        
-        <motion.div 
-          className={styles.pricingGrid}
-          variants={containerVariants}
-          initial="hidden"
-          animate={controls}
-        >
-          {/* Starter Website Plan */}
-          <motion.div 
-            className={`${styles.pricingCard} ${styles.starterPlan}`}
-            variants={itemVariants}
-          >
-            <span className={styles.planBadge}>Basic</span>
-            <h3 className={styles.planName}>Starter</h3>
-            <div className={styles.price}>
-              <span className={styles.currency}>₹</span>
-              <span className={styles.amount}>25,000</span>
-            </div>
-            <div className={styles.techStack}>HTML/CSS, JavaScript, Bootstrap</div>
-            <ul className={styles.featuresList}>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                Static Website (Up to 5 Pages)
-              </li>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                Responsive Design
-                <span 
-                  className={styles.infoIcon}
-                  onClick={() => handleTooltipToggle('responsive')}
+    <section className="bg-main border-t border-line py-20 lg:py-24" id={id}>
+      <div className="max-w-[1200px] mx-auto px-6">
+        <SectionTitle
+          index="09 / Pricing Ledger"
+          title="Transparent starting tiers"
+          subtitle="Clear investment ranges before we kick off. Every project receives a written scope sheet and milestone schedule."
+          center
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          {plans.map((plan) => (
+            <article
+              key={plan.id}
+              className={`relative flex flex-col rounded-2xl bg-accent border p-7 sm:p-8 transition-colors duration-200 ${
+                plan.featured
+                  ? "border-loud shadow-elev"
+                  : "border-line shadow-soft hover:border-line-strong"
+              }`}
+            >
+              <div className="border-b border-line pb-6">
+                <span
+                  className={`block font-mono text-xs font-medium uppercase tracking-wider ${
+                    plan.featured ? "text-loud" : "text-ink-muted"
+                  }`}
                 >
-                  <FaInfoCircle />
-                  {activeTooltip === 'responsive' && (
-                    <span className={styles.tooltip}>{tooltipContent.responsive}</span>
-                  )}
+                  {plan.tier}
                 </span>
-              </li>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                Contact Form
-              </li>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                SEO Ready
-              </li>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                Social Media Integration
-              </li>
-            </ul>
-            <p className={styles.note}>Perfect for small businesses starting online.</p>
-            <button className={styles.ctaButton}>Get Started</button>
-          </motion.div>
-          
-          {/* Professional Web Solution Plan */}
-          <motion.div 
-            className={`${styles.pricingCard} ${styles.professionalPlan}`}
-            variants={itemVariants}
+                <h3 className="mt-2 font-display text-2xl font-bold text-ink-main">
+                  {plan.name}
+                </h3>
+                <div className="mt-4 flex min-h-[44px] items-baseline gap-1">
+                  {plan.currency && (
+                    <span className="text-xl font-semibold text-ink-muted">
+                      {plan.currency}
+                    </span>
+                  )}
+                  <span
+                    className={`font-display font-bold tracking-tight text-ink-main ${
+                      plan.currency ? "text-4xl" : "text-3xl"
+                    }`}
+                  >
+                    {plan.price}
+                  </span>
+                </div>
+                <div className="mt-3 font-mono text-xs text-ink-muted">
+                  {plan.stack}
+                </div>
+              </div>
+
+              <ul className="mt-6 flex-1 space-y-3.5">
+                {plan.features.map((f) => (
+                  <li
+                    key={f.label}
+                    className="flex items-start gap-2.5 text-sm leading-snug text-ink-secondary"
+                  >
+                    <FaCheck className="mt-0.5 shrink-0 text-xs text-loud" />
+                    <span>{f.label}</span>
+                    {f.tip && (
+                      <button
+                        type="button"
+                        aria-label={`More info about ${f.tip}`}
+                        onClick={() =>
+                          setActiveTooltip((prev) => (prev === f.tip ? null : f.tip))
+                        }
+                        className="relative ml-auto mt-0.5 inline-flex shrink-0 items-center justify-center text-ink-muted hover:text-loud transition-colors"
+                      >
+                        <FaInfoCircle />
+                        {activeTooltip === f.tip && (
+                          <span className="absolute bottom-full right-0 z-20 mb-2 w-60 rounded-xl bg-main-alt border border-line-strong shadow-elev p-3 text-left text-xs leading-relaxed text-ink-secondary">
+                            {tooltipContent[f.tip]}
+                          </span>
+                        )}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+
+              <p className="mt-6 border-t border-line pt-5 text-xs leading-relaxed text-ink-muted">
+                {plan.note}
+              </p>
+
+              <Link
+                href={`/contact?plan=${encodeURIComponent(plan.name)}`}
+                className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full font-semibold text-sm px-6 py-3.5 transition-colors ${
+                  plan.featured
+                    ? "bg-loud hover:bg-loud-hover text-loud-ink"
+                    : "bg-recessed hover:bg-accent-2 border border-line-strong text-ink-main"
+                }`}
+              >
+                <span>{plan.cta}</span>
+                <FaArrowRight />
+              </Link>
+            </article>
+          ))}
+        </div>
+
+        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-ink-muted">
+          <span>* Final quotes vary with custom features, content volume, and timeline.</span>
+          <Link
+            href="/pricing"
+            className="whitespace-nowrap font-medium text-loud hover:text-loud-hover transition-colors"
           >
-            <span className={`${styles.planBadge} ${styles.popularBadge}`}>Most Popular</span>
-            <h3 className={styles.planName}>Professional</h3>
-            
-            <div className={styles.price}>
-              <span className={styles.currency}>₹</span>
-              <span className={styles.amount}>45,000</span>
-            </div>
-            <div className={styles.techStack}>React.js, Next.js, Node.js, MongoDB</div>
-            <div className={styles.bestValue}><span>Best Value</span></div>
-            
-            <ul className={styles.featuresList}>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                Dynamic Web Application
-              </li>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                Up to 10 Pages
-              </li>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                Custom CMS Integration
-                <span 
-                  className={styles.infoIcon}
-                  onClick={() => handleTooltipToggle('cms')}
-                >
-                  <FaInfoCircle />
-                  {activeTooltip === 'cms' && (
-                    <span className={styles.tooltip}>{tooltipContent.cms}</span>
-                  )}
-                </span>
-              </li>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                E-commerce Capabilities
-              </li>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                3 Months Support
-              </li>
-            </ul>
-            <p className={styles.note}>Ideal for businesses needing feature-rich websites.</p>
-            <button className={`${styles.ctaButton} ${styles.primaryCta}`}>Select Plan</button>
-          </motion.div>
-          
-          {/* Custom Solution Plan */}
-          <motion.div 
-            className={`${styles.pricingCard} ${styles.customPlan}`}
-            variants={itemVariants}
-          >
-            <span className={styles.planBadge}>Enterprise</span>
-            <h3 className={styles.planName}>Custom Solution</h3>
-            <div className={styles.price}>
-              <span className={styles.customPrice}>Custom Quote</span>
-            </div>
-            <div className={styles.techStack}>Full Stack, Cloud Services, APIs, AI</div>
-            <ul className={styles.featuresList}>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                Tailored to Your Specific Needs
-              </li>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                Enterprise-Grade Security
-              </li>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                CRM Integration
-                <span 
-                  className={styles.infoIcon}
-                  onClick={() => handleTooltipToggle('crm')}
-                >
-                  <FaInfoCircle />
-                  {activeTooltip === 'crm' && (
-                    <span className={styles.tooltip}>{tooltipContent.crm}</span>
-                  )}
-                </span>
-              </li>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                Custom APIs & Integrations
-              </li>
-              <li>
-                <span className={styles.checkIcon}><FaCheck /></span>
-                Premium Support
-              </li>
-            </ul>
-            <p className={styles.note}>For businesses needing advanced solutions.</p>
-            <button className={styles.ctaButton}>Get in Touch</button>
-          </motion.div>
-        </motion.div>
-        
-        <p className={styles.disclaimer}>
-          * Prices may vary depending on specific requirements, features, or timeline. Contact us for a detailed quote.
-        </p>
+            View full hosting, tech & maintenance breakdown →
+          </Link>
+        </div>
       </div>
     </section>
   );
 };
 
-export default PricingSection; 
+export default PricingSection;

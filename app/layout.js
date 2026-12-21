@@ -1,4 +1,5 @@
-import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { config } from "@fortawesome/fontawesome-svg-core";
 import "@fortawesome/fontawesome-svg-core/styles.css";
 import "./globals.css";
@@ -8,10 +9,12 @@ import ScrollProgress from "./components/ScrollProgress";
 
 config.autoAddCss = false;
 
-const displayFont = Bricolage_Grotesque({
+const displayFont = localFont({
+  src: "./fonts/bricolage-grotesque.woff2",
   variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: "200 800",
+  style: "normal",
+  display: "swap",
 });
 
 const geistSans = Geist({

@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+function getRazorpay() {
+  const key_id = process.env.RAZORPAY_KEY_ID;
+  const key_secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!key_id || !key_secret) {
+    throw new Error("Razorpay environment variables are not configured");
+  }
+  return new Razorpay({ key_id, key_secret });
+}
 
 export async function POST(request) {
   try {
     const { amount, currency, proposalId, description } = await request.json();
 
-    // Validate inputs
     if (!amount || !proposalId) {
       return NextResponse.json(
         { error: "Missing required fields" },
@@ -18,13 +21,11 @@ export async function POST(request) {
       );
     }
 
-    // Validate amount is positive number
     const parsedAmount = parseFloat(amount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+    if (Number.isNaN(parsedAmount) || parsedAmount <= 0) {
       return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
     }
 
-    // Validate proposal ID format
     if (!/^PROP\d{4}$/.test(proposalId)) {
       return NextResponse.json(
         { error: "Invalid proposal ID format" },
@@ -32,9 +33,9 @@ export async function POST(request) {
       );
     }
 
-    // Create Razorpay order
+    const razorpay = getRazorpay();
     const order = await razorpay.orders.create({
-      amount: Math.round(parsedAmount * 100), // Convert to smallest currency unit (paise)
+      amount: Math.round(parsedAmount * 100),
       currency: currency || "INR",
       receipt: `proposal_${proposalId}_${Date.now()}`,
       description: description || `Payment for Proposal ${proposalId}`,

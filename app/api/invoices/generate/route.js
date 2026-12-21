@@ -3,10 +3,14 @@ import Razorpay from "razorpay";
 import crypto from "crypto";
 import { executeQuery } from "../../../lib/db";
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+function getRazorpay() {
+  const key_id = process.env.RAZORPAY_KEY_ID;
+  const key_secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!key_id || !key_secret) {
+    throw new Error("Razorpay environment variables are not configured");
+  }
+  return new Razorpay({ key_id, key_secret });
+}
 
 export async function POST(request) {
   try {
@@ -114,6 +118,7 @@ export async function POST(request) {
       invoicePayload.sms_notify = 1;
     }
 
+    const razorpay = getRazorpay();
     const finalInvoiceResponse = await razorpay.invoices.create(invoicePayload);
 
     const paymentDetails = await executeQuery({
